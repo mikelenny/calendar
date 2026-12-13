@@ -1,14 +1,41 @@
 /* 周计划时间表 - Service Worker
- * 策略：缓存优先。首次联网打开后缓存页面，之后离线秒开，不等待网络。
+ * 策略：本地缓存优先。页面导航只要本地有入口就立刻返回，网络更新放后台；
+ * 所有网络请求带超时，离线或 GitHub 慢时绝不阻塞首屏。
  */
-var CACHE = "weekly-planner-v5";
-var CORE = ["./", "./weekly-planner.html", "./index.html", "./manifest.webmanifest", "./icon.svg"];
+var CACHE = "weekly-planner-v6";
+var CORE = ["./", "./index.html", "./weekly-planner.html", "./manifest.webmanifest", "./icon.svg"];
+var TIMEOUT = 3500;
+
+function putCache(key, res) {
+  if (!res || !res.ok) return;
+  caches.open(CACHE).then(function (c) { c.put(key, res.clone()); }).catch(function () {});
+}
+
+/* 带超时的网络请求：超时即放弃，交给缓存兜底 */
+function net(req, ms) {
+  var ac = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ac) ac.abort(); }, ms || TIMEOUT);
+  var opt = ac ? { signal: ac.signal, cache: "no-store" } : { cache: "no-store" };
+  return fetch(req, opt).then(
+    function (res) { clearTimeout(timer); return res; },
+    function (err) { clearTimeout(timer); throw err; }
+  );
+}
+
+/* 本地入口页：index 优先，其次 weekly-planner */
+function cachedEntry() {
+  return caches.match("./index.html").then(function (r) {
+    return r || caches.match("./weekly-planner.html");
+  });
+}
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
     caches.open(CACHE).then(function (cache) {
       return Promise.all(CORE.map(function (url) {
-        return cache.add(url).catch(function () {});
+        return net(url, TIMEOUT).then(function (res) {
+          if (res.ok) return cache.put(url, res.clone());
+        }).catch(function () {});
       }));
     }).then(function () { return self.skipWaiting(); })
   );
@@ -30,20 +57,48 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  /* 页面导航：本地有缓存就秒出，后台再更新，不等待 GitHub */
+  if (req.mode === "navigate") {
+    e.respondWith(
+      caches.match(req).then(function (hit) {
+        if (hit) {
+          net(req, TIMEOUT).then(function (res) { putCache(req, res); }).catch(function () {});
+          return hit;
+        }
+        return cachedEntry().then(function (entry) {
+          if (entry) {
+            net(req, TIMEOUT).then(function (res) { putCache(req, res); }).catch(function () {});
+            return entry;
+          }
+          return net(req, TIMEOUT).then(function (res) {
+            putCache(req, res);
+            return res;
+          }).catch(function () {
+            return caches.match("./");
+          });
+        });
+      })
+    );
+    return;
+  }
+
+  /* 静态资源：缓存优先 + 后台更新；未缓存时网络带超时 */
   e.respondWith(
     caches.match(req).then(function (cached) {
       if (cached) {
-        // 后台更新缓存，不阻塞显示
-        fetch(req).then(function (res) {
-          if (res && res.ok) caches.open(CACHE).then(function (c) { c.put(req, res.clone()); });
-        }).catch(function () {});
+        net(req, TIMEOUT).then(function (res) { putCache(req, res); }).catch(function () {});
         return cached;
       }
-      return fetch(req).then(function (res) {
-        if (res && res.ok) caches.open(CACHE).then(function (c) { c.put(req, res.clone()); });
+      return net(req, TIMEOUT).then(function (res) {
+        putCache(req, res);
         return res;
       }).catch(function () {
-        if (req.mode === "navigate") return caches.match("./weekly-planner.html");
+        if (req.mode === "navigate" || /\.html?$/.test(url.pathname)) {
+          return cachedEntry().then(function (entry) {
+            return entry || new Response("", { status: 504, statusText: "Offline" });
+          });
+        }
+        return new Response("", { status: 504, statusText: "Offline" });
       });
     })
   );

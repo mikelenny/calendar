@@ -142,8 +142,8 @@
   .rowmark{position:absolute;left:0;right:0;background:#fff7e6;border-top:1px dashed #f0c987;border-bottom:1px dashed #f0c987;z-index:8;display:flex;align-items:center;justify-content:center;font-size:10px;color:#b45309;cursor:pointer;user-select:none;}
   .rowmark:hover{background:#ffefc4;}
   .nowline{position:absolute;left:0;right:0;height:2px;background:var(--danger);z-index:20;pointer-events:none;box-shadow:0 1px 3px rgba(239,68,68,.35);}
-  .nowline::before{content:"";position:absolute;left:-3px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--danger);}
-  .nowline .t{position:absolute;right:4px;top:-9px;background:var(--danger);color:#fff;font-size:10px;padding:1px 5px;border-radius:9px;font-variant-numeric:tabular-nums;}
+  .nowline::before{content:"";position:absolute;left:calc(var(--rail-w) - 3px);top:-4px;width:10px;height:10px;border-radius:50%;background:var(--danger);}
+  .nowline .t{position:absolute;left:calc(var(--rail-w) + 8px);top:-9px;background:var(--danger);color:#fff;font-size:10px;padding:1px 5px;border-radius:9px;font-variant-numeric:tabular-nums;}
 
   /* 格式面板 */
   .format{position:fixed;left:0;top:0;width:258px;z-index:40;background:#fff;border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow);padding:12px;display:none;}
@@ -178,6 +178,8 @@
   .summary-item{font-size:11px;color:#334155;display:flex;gap:6px;padding:2px 0;line-height:1.35;}
   .summary-item .tm{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;flex-shrink:0;}
   .summary-item .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .summary-tally .summary-item .tm{color:#334155;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:normal;}
+  .summary-tally .summary-item .tx{color:var(--accent);font-weight:700;flex-shrink:0;text-align:right;font-variant-numeric:tabular-nums;}
   .summary-empty{font-size:11px;color:var(--muted);padding:8px 0;text-align:center;}
 
   /* 帮助 */
@@ -236,6 +238,11 @@
 <div class="topbar" id="topbar">
   <div class="row1" id="menuRow">
     <div class="brand">周计划时间表 <small>本地保存 · 可离线</small></div>
+    <div class="week-nav">
+      <button class="btn icon" id="btnPrev" title="上一周">‹</button>
+      <div class="week-label" id="weekLabel"></div>
+      <button class="btn icon" id="btnNext" title="下一周">›</button>
+    </div>
     <div class="clock" id="clock">现在 --:--</div>
     <button class="btn" id="btnToday">本周</button>
     <div class="searchbox">
@@ -259,11 +266,6 @@
     <input type="file" id="fileInput" accept="application/json" style="display:none;">
   </div>
   <div class="row2">
-    <div class="week-nav">
-      <button class="btn icon" id="btnPrev">‹</button>
-      <div class="week-label" id="weekLabel"></div>
-      <button class="btn icon" id="btnNext">›</button>
-    </div>
     <div class="hint">点时间轴选整行 · 点表头选整列 · 点格子输入 · 批量模式拖动多选</div>
   </div>
 
@@ -359,7 +361,7 @@
       <li><b>行列尺寸</b>：拖表头列右边缘改列宽、拖备注格底边改行高；“恢复默认尺寸”一键还原（不删内容）。</li>
       <li><b>设置</b>：开始/结束时间可选到 24:00；“恢复默认值”只还原设置（字体、颜色、时间范围等），不删除计划和行列尺寸。</li>
       <li><b>跨行时长</b>：跨行下拉已标注时长（如 5 格 = 2.5 小时），选“自定义…”可填任意格数。</li>
-      <li><b>汇总</b>：右上角“本周计划汇总”按星期列出全部计划的时间跨度与内容，可折叠。</li>
+      <li><b>汇总</b>：右上角“本周计划汇总”先按内容累计时长（如“语文 8.5 小时”），再按星期列出全部计划的时间跨度与内容，可折叠。</li>
       <li><b>手机/离线</b>：7 列自适应铺满、表头滚动时吸顶固定、顶部按钮可左右滑动；数据本地保存打开即读，页面由缓存秒开。</li>
     </ul>
     <div class="foot"><button class="btn primary" id="helpClose">知道了</button></div>
@@ -767,18 +769,21 @@ function resetSizes(){
 function updateSummary(){
  var body=document.getElementById("summaryBody"),badge=document.getElementById("summaryBadge");
  if(!body)return;
- var effective=cellAt,mon=parseKey(state.activeWeek),list=[],n=0;
+ var list=[],n=0,tally={};
  for(var d=0;d<7;d++){
    var items=[];
    for(var s=0;s<rows();s++){
      if((week().hiddenRows||{})[s])continue;
      var c=cellAt(state.activeWeek,d,s);
-     if(!c||typeof c!=="object"||c.hidden||!c.text)continue;
+     if(!hasPlan(c)||c.hidden||!c.text)continue;
      /* 被前面跨行格覆盖的时段跳过 */
      var coveredByPrev=false;
-     for(var k=Math.max(0,s-12);k<s;k++){var pc=cellAt(state.activeWeek,d,k);if(pc&&pc!==null){var psp=Math.max(1,Math.min(pc.span||1,rows()-k));if(k+psp>s){coveredByPrev=true;break;}}}
+     for(var k=Math.max(0,s-12);k<s;k++){var pc=cellAt(state.activeWeek,d,k);if(hasPlan(pc)){var psp=Math.max(1,Math.min(pc.span||1,rows()-k));if(k+psp>s){coveredByPrev=true;break;}}}
      if(coveredByPrev)continue;
      var sp=Math.max(1,Math.min(c.span||1,rows()-s));
+     /* 内容累计：取首行作为科目/事项名，按格数 × 0.5 小时累加 */
+     var name=c.text.split("\n")[0].trim()||"未命名";
+     tally[name]=(tally[name]||0)+sp*0.5;
      var endT=slotTime(s+sp);
      items.push({s:s,txt:c.text,tm:slotTime(s)+"–"+endT});n++;
    }
@@ -786,13 +791,21 @@ function updateSummary(){
  }
  badge.textContent=n+" 项";
  if(!n){body.innerHTML='<div class="summary-empty">本周暂无计划</div>';return;}
- var html="";
+ var html="",names=Object.keys(tally);
+ if(names.length){
+   html+='<div class="summary-group">内容累计</div><div class="summary-tally">';
+   names.sort(function(a,b){return tally[b]-tally[a]||(a<b?-1:1);}).forEach(function(name){
+     html+='<div class="summary-item"><span class="tm">'+escapeHtml(name)+'</span><span class="tx">'+fmtHours(tally[name])+'</span></div>';
+   });
+   html+='</div>';
+ }
  list.forEach(function(g){
    html+='<div class="summary-group">'+DAYS[g.d]+'</div>';
    g.items.forEach(function(it){html+='<div class="summary-item"><span class="tm">'+it.tm+'</span><span class="tx">'+escapeHtml(it.txt.replace(/\n/g," "))+'</span></div>';});
  });
  body.innerHTML=html;
 }
+function fmtHours(h){var v=Math.round(h*10)/10;return v+" 小时";}
 function escapeHtml(x){return String(x).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 
 function updateNow(){
@@ -1244,7 +1257,8 @@ initSelects();syncSettings();render();
 setInterval(updateNow,30000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)updateNow();});
 window.addEventListener("resize",function(){if(selected&&!multiMode)positionPanel();syncTopbar();});
-if("serviceWorker" in navigator&&location.protocol!=="file:")window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});
+/* 立即注册离线缓存，不等 load/网络；已缓存时由 SW 先返本地页面，再后台更新 */
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
 </script>
 </body>
