@@ -2,7 +2,7 @@
  * 策略：本地缓存优先。页面导航只要本地有入口就立刻返回，网络更新放后台；
  * 所有网络请求带超时，离线或 GitHub 慢时绝不阻塞首屏。
  */
-var CACHE = "weekly-planner-v6";
+var CACHE = "weekly-planner-v7";
 var CORE = ["./", "./index.html", "./weekly-planner.html", "./manifest.webmanifest", "./icon.svg"];
 var TIMEOUT = 3500;
 

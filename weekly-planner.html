@@ -11,7 +11,7 @@
   :root{
     --paper:#ffffff;--ink:#000000;--muted:#8b96a5;--line:#d7dee8;--line-strong:#aebacb;
     --accent:#2563eb;--accent-soft:#eaf1ff;--danger:#ef4444;--danger-soft:#fff1f1;
-    --today-head:#ffe9b0;--mark-w:22px;--rail-w:116px;--cell-h:34px;--topbar-h:120px;
+    --today-head:#ffe9b0;--mark-w:22px;--rail-w:116px;--cell-h:34px;--cell-font:13px;--topbar-h:120px;
     --shadow:0 6px 24px rgba(31,41,55,.10);
   }
   *{box-sizing:border-box;}
@@ -26,8 +26,6 @@
   .row1{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
   .row1::-webkit-scrollbar{display:none;}
   .row1>*{flex-shrink:0;}
-  .brand{font-weight:700;font-size:16px;white-space:nowrap;margin-right:2px;}
-  .brand small{font-weight:400;color:var(--muted);font-size:11px;margin-left:5px;}
   .spacer{flex:1;min-width:4px;}
   .clock{font-variant-numeric:tabular-nums;background:#fff4f4;color:#b91c1c;border:1px solid #fecaca;padding:4px 9px;border-radius:8px;font-weight:600;white-space:nowrap;font-size:12px;}
   .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;transition:.15s;white-space:nowrap;font-size:13px;}
@@ -106,7 +104,7 @@
   .rowpick.hour{color:#64748b;font-weight:700;}
   .rowpick.half{color:#cbd5e1;font-size:8px;}
   .rowpick:hover{color:var(--accent);background:rgba(37,99,235,.08);}
-  .railnote{position:absolute;left:18px;right:2px;top:1px;bottom:1px;padding:1px 3px;font-size:10px;line-height:1.25;color:#334155;overflow:hidden;white-space:pre-wrap;word-break:break-word;outline:none;user-select:text;}
+  .railnote{position:absolute;left:18px;right:2px;top:1px;bottom:1px;padding:1px 3px;font-size:var(--cell-font);line-height:1.25;color:var(--ink);overflow:hidden;white-space:pre-wrap;word-break:break-word;outline:none;user-select:text;}
   .railnote:empty::before{content:"";}
   .railnote:hover:empty::before{content:"点此写备注";color:#cbd5e1;}
   .rowresize{position:absolute;left:0;right:0;bottom:-4px;height:9px;cursor:row-resize;z-index:16;}
@@ -119,16 +117,15 @@
   .cells{position:absolute;inset:0 0 0 var(--mark-w);}
   .hline{position:absolute;left:0;right:0;height:1px;background:var(--line);pointer-events:none;}
   .marks{position:absolute;left:0;top:0;width:var(--mark-w);border-right:1px dashed var(--line);}
-  .mark{position:absolute;left:2px;transform:translateY(-50%);font-variant-numeric:tabular-nums;user-select:none;pointer-events:none;line-height:1;}
+  .mark{position:absolute;left:0;font-variant-numeric:tabular-nums;user-select:none;pointer-events:none;line-height:1;}
   .mark.hour{font-weight:700;font-size:11px;color:#475569;}
   .mark.half{font-size:10px;color:#64748b;font-weight:600;}
 
-  .cell{position:absolute;left:1px;right:1px;padding:3px 4px;border:1px solid transparent;border-radius:3px;background:#fff;color:var(--ink);white-space:pre-wrap;word-break:break-word;overflow:hidden;outline:none;font-size:13px;transition:box-shadow .12s;}
+  .cell{position:absolute;left:1px;right:1px;padding:3px 4px;border:1px solid transparent;border-radius:3px;background:#fff;color:var(--ink);white-space:pre-wrap;word-break:break-word;overflow:hidden;outline:none;font-size:var(--cell-font);transition:box-shadow .12s;}
   .cell:hover{box-shadow:inset 0 0 0 1px rgba(37,99,235,.45);}
   .cell.selected{box-shadow:inset 0 0 0 2px var(--accent);z-index:5;}
   .cell.sel{box-shadow:inset 0 0 0 2px var(--accent);background:#dbeafe !important;z-index:5;}
   .cell.match{box-shadow:inset 0 0 0 2px #f59e0b;z-index:4;}
-  .cell.rep-cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#f59e0b;}
   .cell.empty{color:transparent;}
   .cell.hide{color:transparent !important;border-color:#e2e8f0 !important;}
   .cell.hide::after{content:"+";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--accent);opacity:0;font-size:14px;font-weight:700;}
@@ -194,8 +191,7 @@
   @media (max-width:640px){
     body{font-size:13px;}
     .topbar{padding:8px 8px;}
-    .brand{font-size:14px;}
-    .brand small,.hint{display:none;}
+    .hint{display:none;}
     .btn{padding:5px 8px;font-size:12px;}
     .row2{gap:6px;}
     .week-label{min-width:116px;font-size:12px;}
@@ -206,14 +202,14 @@
     .sresults{width:min(94vw,360px);}
     .sheet-wrap{padding:6px;max-height:calc(100vh - var(--topbar-h) - 6px);}
     .sheet{min-width:0;border-radius:8px;}
-    :root{--rail-w:22px;--mark-w:20px;--cell-h:32px;}
+    :root{--rail-w:22px;--mark-w:20px;--cell-h:32px;--cell-font:11px;}
     .head{grid-template-columns:var(--rail-w) repeat(7,minmax(0,1fr));}
     .cols{grid-template-columns:var(--rail-w) repeat(7,minmax(0,1fr));}
     .hday{padding:5px 1px;}
     .hday .d1{font-size:11px;}
     .hday .d2{display:block;margin:0;font-size:9px;}
     .colmark span,.colmarkcol span{font-size:8px;}
-    .cell{font-size:11px;padding:2px 2px;line-height:1.25;}
+    .cell{padding:2px 2px;line-height:1.25;}
     .mark.hour{font-size:10px;}
     .mark.half{font-size:9px;}
     .railslot{font-size:7px;}
@@ -237,14 +233,14 @@
 
 <div class="topbar" id="topbar">
   <div class="row1" id="menuRow">
-    <div class="brand">周计划时间表 <small>本地保存 · 可离线</small></div>
+    <div class="clock" id="clock">现在 --:--</div>
     <div class="week-nav">
       <button class="btn icon" id="btnPrev" title="上一周">‹</button>
       <div class="week-label" id="weekLabel"></div>
       <button class="btn icon" id="btnNext" title="下一周">›</button>
     </div>
-    <div class="clock" id="clock">现在 --:--</div>
     <button class="btn" id="btnToday">本周</button>
+    <button class="btn" id="btnSummary" title="展开/折叠本周计划汇总">本周汇总</button>
     <div class="searchbox">
       <input type="text" id="searchInput" placeholder="搜索计划（所有周）" autocomplete="off">
       <span class="scount" id="searchCount"></span>
@@ -352,7 +348,7 @@
     <ul>
       <li><b>时间标记</b>：格子左上角交点处，整点显示数字（8、9…），半点显示小号 <i>30</i>（即 9:30）。</li>
       <li><b>填写计划</b>：点格子直接输入；有内容的格子自动用边框框出时间段，底色默认淡黄，空格白色，字色/边框默认黑。</li>
-      <li><b>持续/重复</b>：选中格子，在格式面板「持续」里选“持续到某周”或“永久（每周重复）”。永久=从本周起每周自动出现；持续到某周=到指定周为止。左侧橙色竖条表示来自重复计划；空白格不会生成重复规则，也不会被标橙。批量模式下选中整行/整列或搜索结果后，点“每周重复”或“重复到…”也能批量设置（自动跳过空白格）。</li>
+      <li><b>持续/重复</b>：选中格子，在格式面板「持续」里选“持续到某周”或“永久（每周重复）”。永久=从本周起每周自动出现；持续到某周=到指定周为止。重复计划靠外框和底色区分，不再显示左侧橙条；空白格不会生成重复规则。批量模式下选中整行/整列或搜索结果后，点“每周重复”或“重复到…”也能批量设置（自动跳过空白格）。</li>
       <li><b>Excel 式选行/选列</b>：直接点左侧时间轴选中整行、点“周一”等表头选中整列（自动进入批量模式，高亮显示）；再次点击取消。双击表头可重命名本周。</li>
       <li><b>隐藏的两种</b>：① 整行/整列隐藏：选中后“隐藏所选”——格子完全移除（像 Excel），留橙色标记，点标记恢复。② 单格隐藏：格式面板“隐藏此格内容”——只藏内容留格子，“显示隐藏格”可见虚线框点回。</li>
       <li><b>批量多选</b>：批量模式下点击格子切换、按住拖动连续选；批量条可批量改字色/底色/边框、隐藏、删除内容，可跨周操作。</li>
@@ -361,7 +357,7 @@
       <li><b>行列尺寸</b>：拖表头列右边缘改列宽、拖备注格底边改行高；“恢复默认尺寸”一键还原（不删内容）。</li>
       <li><b>设置</b>：开始/结束时间可选到 24:00；“恢复默认值”只还原设置（字体、颜色、时间范围等），不删除计划和行列尺寸。</li>
       <li><b>跨行时长</b>：跨行下拉已标注时长（如 5 格 = 2.5 小时），选“自定义…”可填任意格数。</li>
-      <li><b>汇总</b>：右上角“本周计划汇总”先按内容累计时长（如“语文 8.5 小时”），再按星期列出全部计划的时间跨度与内容，可折叠。</li>
+      <li><b>汇总</b>：顶部“本周汇总”按钮或右上角面板可展开/折叠；先按内容累计时长（如“语文 8.5 小时”），再按星期列出全部计划的时间跨度与内容。</li>
       <li><b>手机/离线</b>：7 列自适应铺满、表头滚动时吸顶固定、顶部按钮可左右滑动；数据本地保存打开即读，页面由缓存秒开。</li>
     </ul>
     <div class="foot"><button class="btn primary" id="helpClose">知道了</button></div>
@@ -598,6 +594,8 @@ function render(){
      /* 备注可编辑格 */
      var note=document.createElement("div");
      note.className="railnote";note.contentEditable=multiMode?"false":"true";note.spellcheck=false;
+     /* 备注与格子使用同一默认字体/字号/字色 */
+     note.style.fontFamily=s.font||"";note.style.color=s.fontColor;
      note.dataset.slot=s0;note.textContent=notes[s0]||"";
      note.addEventListener("input",function(ev){
        var sl=+ev.target.dataset.slot,nt=week().notes;
@@ -656,7 +654,6 @@ function render(){
     cell.style.top=layout.slots[slot2].top+"px";
     cell.style.height=Math.max(8,layout.slots[slot2+sp2].top-layout.slots[slot2].top-2)+"px";
     applyCellStyle(cell,c);
-    if(isFromRule(state.activeWeek,day2,slot2))cell.classList.add("rep-cover");
     if(selected&&selected.d===day2&&selected.s===slot2&&!multiMode)cell.classList.add("selected");
     if(isSel(day2,slot2,state.activeWeek))cell.classList.add("sel");
     if(searchRes.length&&isMatch(day2,slot2,state.activeWeek))cell.classList.add("match");
@@ -1202,9 +1199,10 @@ document.getElementById("btnResetSettings").onclick=function(){
  syncSettings();save();render();syncTopbar();
 };
 (function(){
- var sm=document.getElementById("summary"),hd=document.getElementById("summaryHead"),tg=document.getElementById("summaryToggle");
- function toggle(){sm.classList.toggle("collapsed");tg.textContent=sm.classList.contains("collapsed")?"▸":"▾";}
+ var sm=document.getElementById("summary"),hd=document.getElementById("summaryHead"),tg=document.getElementById("summaryToggle"),sb=document.getElementById("btnSummary");
+ function toggle(){sm.classList.toggle("collapsed");var c=sm.classList.contains("collapsed");tg.textContent=c?"▸":"▾";if(sb)sb.classList.toggle("on",!c);}
  hd.onclick=toggle;
+ if(sb)sb.onclick=toggle;
  document.getElementById("summaryToggle").onclick=function(ev){ev.stopPropagation();toggle();};
 })();
 function onSettingChange(){
