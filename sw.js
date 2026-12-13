@@ -1,8 +1,8 @@
 /* 周计划时间表 - Service Worker
  * 策略：缓存优先。首次联网打开后缓存页面，之后离线秒开，不等待网络。
  */
-var CACHE = "weekly-planner-v4";
-var CORE = ["./", "./weekly-planner.html", "./manifest.webmanifest"];
+var CACHE = "weekly-planner-v5";
+var CORE = ["./", "./weekly-planner.html", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(

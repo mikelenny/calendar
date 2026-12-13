@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>周计划时间表 · 半小时格</title>
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
   :root{
@@ -44,7 +46,7 @@
   .searchbox input[type=text]{border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:180px;background:#fff;font-size:13px;}
   .searchbox input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}
   .scount{font-size:11px;color:var(--muted);min-width:34px;text-align:center;white-space:nowrap;}
-  .sresults{display:none;position:absolute;top:calc(100% + 4px);left:0;width:320px;max-height:340px;overflow:auto;background:#fff;border:1px solid var(--line-strong);border-radius:10px;box-shadow:var(--shadow);z-index:60;}
+  .sresults{display:none;position:fixed;top:0;left:0;width:320px;max-height:340px;overflow:auto;background:#fff;border:1px solid var(--line-strong);border-radius:10px;box-shadow:var(--shadow);z-index:60;}
   .sresults.open{display:block;}
   .sres{padding:6px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:12px;display:flex;gap:6px;align-items:center;}
   .sres:last-child{border-bottom:none;}
@@ -74,6 +76,7 @@
   .field input[type=color]{width:100%;height:28px;border:1px solid var(--line);border-radius:7px;padding:2px;background:#fff;}
   .check{display:flex;align-items:center;gap:5px;font-size:12px;padding-bottom:4px;}
   .check input{width:15px;height:15px;}
+  .settings .btn{align-self:flex-end;}
 
   /* 表格 */
   .sheet-wrap{padding:12px;overflow:auto;max-height:calc(100vh - var(--topbar-h) - 12px);-webkit-overflow-scrolling:touch;}
@@ -194,8 +197,10 @@
     .btn{padding:5px 8px;font-size:12px;}
     .row2{gap:6px;}
     .week-label{min-width:116px;font-size:12px;}
-    .searchbox{width:100%;}
-    .searchbox input[type=text]{flex:1;width:auto;}
+    .searchbox{width:auto;}
+    .row1 .searchbox input[type=text]{width:132px;}
+    .row2 .searchbox{width:100%;}
+    .row2 .searchbox input[type=text]{flex:1;width:auto;}
     .sresults{width:min(94vw,360px);}
     .sheet-wrap{padding:6px;max-height:calc(100vh - var(--topbar-h) - 6px);}
     .sheet{min-width:0;border-radius:8px;}
@@ -229,9 +234,17 @@
 <body>
 
 <div class="topbar" id="topbar">
-  <div class="row1">
+  <div class="row1" id="menuRow">
     <div class="brand">周计划时间表 <small>本地保存 · 可离线</small></div>
     <div class="clock" id="clock">现在 --:--</div>
+    <button class="btn" id="btnToday">本周</button>
+    <div class="searchbox">
+      <input type="text" id="searchInput" placeholder="搜索计划（所有周）" autocomplete="off">
+      <span class="scount" id="searchCount"></span>
+      <button class="btn icon" id="searchPrev" title="上一个">‹</button>
+      <button class="btn icon" id="searchNext" title="下一个">›</button>
+      <div class="sresults" id="searchResults"></div>
+    </div>
     <div class="spacer"></div>
     <button class="btn" id="btnMulti">批量选择</button>
     <button class="btn" id="btnReveal">显示隐藏格</button>
@@ -242,6 +255,7 @@
     <button class="btn" id="btnImport">导入</button>
     <button class="btn" id="btnPrint">打印</button>
     <button class="btn icon" id="btnHelp" title="说明">?</button>
+    <button class="btn danger" id="btnClear">清空本周</button>
     <input type="file" id="fileInput" accept="application/json" style="display:none;">
   </div>
   <div class="row2">
@@ -249,16 +263,7 @@
       <button class="btn icon" id="btnPrev">‹</button>
       <div class="week-label" id="weekLabel"></div>
       <button class="btn icon" id="btnNext">›</button>
-      <button class="btn" id="btnToday">本周</button>
     </div>
-    <div class="searchbox">
-      <input type="text" id="searchInput" placeholder="搜索计划（所有周）" autocomplete="off">
-      <span class="scount" id="searchCount"></span>
-      <button class="btn icon" id="searchPrev" title="上一个">‹</button>
-      <button class="btn icon" id="searchNext" title="下一个">›</button>
-      <div class="sresults" id="searchResults"></div>
-    </div>
-    <button class="btn danger" id="btnClear">清空本周</button>
     <div class="hint">点时间轴选整行 · 点表头选整列 · 点格子输入 · 批量模式拖动多选</div>
   </div>
 
@@ -287,6 +292,7 @@
     <div class="field"><label>边框颜色</label><input type="color" id="setFrameColor" value="#000000"></div>
     <label class="check"><input type="checkbox" id="setMarks" checked> 时间标记</label>
     <label class="check"><input type="checkbox" id="setTodayHi" checked> 高亮今天</label>
+    <button class="btn" id="btnResetSettings" title="只恢复默认设置，不删除计划和行列尺寸">恢复默认值</button>
   </div>
 </div>
 
@@ -344,13 +350,14 @@
     <ul>
       <li><b>时间标记</b>：格子左上角交点处，整点显示数字（8、9…），半点显示小号 <i>30</i>（即 9:30）。</li>
       <li><b>填写计划</b>：点格子直接输入；有内容的格子自动用边框框出时间段，底色默认淡黄，空格白色，字色/边框默认黑。</li>
-      <li><b>持续/重复</b>：选中格子，在格式面板「持续」里选“持续到某周”或“永久（每周重复）”。永久=从本周起每周自动出现；持续到某周=到指定周为止。左侧橙色竖条表示来自重复计划。批量模式下选中整行/整列或搜索结果后，点“每周重复”或“重复到…”也能批量设置。</li>
+      <li><b>持续/重复</b>：选中格子，在格式面板「持续」里选“持续到某周”或“永久（每周重复）”。永久=从本周起每周自动出现；持续到某周=到指定周为止。左侧橙色竖条表示来自重复计划；空白格不会生成重复规则，也不会被标橙。批量模式下选中整行/整列或搜索结果后，点“每周重复”或“重复到…”也能批量设置（自动跳过空白格）。</li>
       <li><b>Excel 式选行/选列</b>：直接点左侧时间轴选中整行、点“周一”等表头选中整列（自动进入批量模式，高亮显示）；再次点击取消。双击表头可重命名本周。</li>
       <li><b>隐藏的两种</b>：① 整行/整列隐藏：选中后“隐藏所选”——格子完全移除（像 Excel），留橙色标记，点标记恢复。② 单格隐藏：格式面板“隐藏此格内容”——只藏内容留格子，“显示隐藏格”可见虚线框点回。</li>
       <li><b>批量多选</b>：批量模式下点击格子切换、按住拖动连续选；批量条可批量改字色/底色/边框、隐藏、删除内容，可跨周操作。</li>
       <li><b>搜索自动多选</b>：输入搜索词后自动选中全部结果（跨周），直接到批量条统一改色/删除/隐藏；结果列表勾选框可增减。点结果可跳转到该格。</li>
       <li><b>备注列</b>：最左侧“备注”列每个格子可填写文字（左侧小数字点选整行，格内输入备注，底边拖行高）。</li>
       <li><b>行列尺寸</b>：拖表头列右边缘改列宽、拖备注格底边改行高；“恢复默认尺寸”一键还原（不删内容）。</li>
+      <li><b>设置</b>：开始/结束时间可选到 24:00；“恢复默认值”只还原设置（字体、颜色、时间范围等），不删除计划和行列尺寸。</li>
       <li><b>跨行时长</b>：跨行下拉已标注时长（如 5 格 = 2.5 小时），选“自定义…”可填任意格数。</li>
       <li><b>汇总</b>：右上角“本周计划汇总”按星期列出全部计划的时间跨度与内容，可折叠。</li>
       <li><b>手机/离线</b>：7 列自适应铺满、表头滚动时吸顶固定、顶部按钮可左右滑动；数据本地保存打开即读，页面由缓存秒开。</li>
@@ -371,6 +378,8 @@ var FG_SW=["#000000","#dc2626","#2563eb","#16a34a","#9333ea","#ea580c","#0891b2"
 var FR_SW=["#000000","#374151","#dc2626","#2563eb","#16a34a","#9333ea"];
 function pad(n){return String(n).padStart(2,"0");}
 function blankCell(){return {text:"",font:"",size:0,color:"",bg:"",frame:"",bold:false,italic:false,span:1,hidden:false};}
+/* 是否算「有内容」：纯空格（仅 hidden/span）不算计划，不能被判为重复内容 */
+function hasPlan(c){return !!(c&&typeof c==="object"&&(c.text||c.bg||c.frame||c.size||c.font||c.bold||c.italic));}
 function defaultState(){
  return {version:VERSION,
   settings:{startHour:6,endHour:24,cellH:34,font:"",fillBg:"#fffdf0",fontColor:"#000000",frameColor:"#000000",showMarks:true,todayHi:true},
@@ -383,6 +392,8 @@ function normalize(s){
  if(!s.settings.fillBg) s.settings.fillBg=s.settings.cellBg||d.settings.fillBg;
  s.version=VERSION;
  if(!Array.isArray(s.rules))s.rules=[];
+ /* 清理历史上误建的空白重复规则，避免空白格显示橙色重复标记 */
+ s.rules=s.rules.filter(function(r){return r&&hasPlan(r.data);});
  if(!s.overrides||typeof s.overrides!=="object")s.overrides={};
  if(!s.colWidths||typeof s.colWidths!=="object")s.colWidths={};
  if(!s.rowHeights||typeof s.rowHeights!=="object")s.rowHeights={};
@@ -428,7 +439,7 @@ function ruleAt(r,wk){return !!r && weekCmp(wk,r.from)>=0 && (!r.until||weekCmp(
 /* 找到在某周某格生效的规则（取开始周最近的） */
 function ruleFor(d,s,wk){
  var best=null;
- state.rules.forEach(function(r){if(r.d===d&&r.s===s&&ruleAt(r,wk)){if(!best||weekCmp(r.from,best.from)>0)best=r;}});
+ state.rules.forEach(function(r){if(r.d===d&&r.s===s&&hasPlan(r.data)&&ruleAt(r,wk)){if(!best||weekCmp(r.from,best.from)>0)best=r;}});
  return best;
 }
 /* 覆盖例外键: 周|d-s */
@@ -474,7 +485,10 @@ function clearAt(wk,d,s){
 /* 生成重复规则：from=当前周，until=截止周(null=永久) */
 function setRule(wk,d,s,until){
  var src=cellAt(wk,d,s);
- var data=src?JSON.parse(JSON.stringify(src)):blankCell();
+ if(!hasPlan(src)){ /* 空白格不建重复规则，否则会被当成橙色重复内容 */
+   removeRule(wk,d,s);delete state.overrides[ovKey(wk,d,s)];return false;
+ }
+ var data=JSON.parse(JSON.stringify(src));
  /* 清掉该格从 from 起所有周的本地内容，避免与规则重复/冲突 */
  var end=until||keyOf(addDays(parseKey(wk),365*20));
  Object.keys(state.weeks).forEach(function(w){
@@ -486,6 +500,7 @@ function setRule(wk,d,s,until){
  /* 删除同 d-s 且 from=wk 的旧规则 */
  state.rules=state.rules.filter(function(r){return !(r.d===d&&r.s===s&&r.from===wk);});
  state.rules.push({d:d,s:s,from:wk,until:until||null,data:data});
+ return true;
 }
 function fromOK(wk){return wk;}
 function removeRule(wk,d,s){
@@ -497,7 +512,8 @@ function activeRule(d,s){return ruleFor(d,s,state.activeWeek);}
 function fillSelect(el,arr,val){el.innerHTML="";arr.forEach(function(o){var op=document.createElement("option");op.value=o[1];op.textContent=o[0];if(o[1]===val)op.selected=true;el.appendChild(op);});}
 function initSelects(){
  var ss=document.getElementById("setStart"),es=document.getElementById("setEnd");
- for(var h=0;h<24;h++){var a=document.createElement("option"),b=document.createElement("option");a.value=b.value=h;a.textContent=b.textContent=pad(h)+":00";ss.appendChild(a);es.appendChild(b);}
+ for(var h=0;h<24;h++){var a=document.createElement("option");a.value=h;a.textContent=pad(h)+":00";ss.appendChild(a);}
+ for(var h2=0;h2<=24;h2++){var b=document.createElement("option");b.value=h2;b.textContent=pad(h2)+":00";es.appendChild(b);}
  ss.value=state.settings.startHour;es.value=state.settings.endHour;
  fillSelect(document.getElementById("setFont"),FONTS,state.settings.font);
  fillSelect(document.getElementById("fmtFont"),FONTS,"");
@@ -599,7 +615,7 @@ function render(){
  var covered=[[],[],[],[],[],[],[]];
  for(var day=0;day<7;day++)for(var ss=0;ss<total;ss++){
   var cc=cellAt(state.activeWeek,day,ss);
-  if(cc&&cc!==null){var sp0=Math.max(1,Math.min(cc.span||1,total-ss));for(var i=1;i<sp0;i++)if(ss+i<total)covered[day][ss+i]=true;}
+  if(hasPlan(cc)){var sp0=Math.max(1,Math.min(cc.span||1,total-ss));for(var i=1;i<sp0;i++)if(ss+i<total)covered[day][ss+i]=true;}
  }
  for(var day2=0;day2<7;day2++){
   var el2;
@@ -629,7 +645,7 @@ function render(){
   for(var slot2=0;slot2<total;slot2++){
     if(layout.slots[slot2].hidden||covered[day2][slot2])continue;
     var c=cellAt(state.activeWeek,day2,slot2) || null;
-    if(c===null||typeof c!=="object")c=null;
+    if(!hasPlan(c))c=null;
     var cell=document.createElement("div");
     cell.className="cell";cell.contentEditable=multiMode?"false":"true";cell.spellcheck=false;
     cell.dataset.day=day2;cell.dataset.slot=slot2;cell.dataset.key=state.activeWeek+"|"+day2+"-"+slot2;
@@ -973,8 +989,11 @@ document.getElementById("btnReveal").onclick=function(){revealMode=!revealMode;t
 
 /* 批量重复（给所有选中格设置 永久/截止周；整行/整列展开为格） */
 function batchRepeat(until){
- var items=allSelItems();
- if(!items.length){alert("请先选择格子或整行/整列");return;}
+ var all=allSelItems();
+ if(!all.length){alert("请先选择格子或整行/整列");return;}
+ /* 空白格不参与重复：否则整行/整列重复会把空格也标成橙色重复内容 */
+ var items=all.filter(function(it){return hasPlan(cellAt(it.wk,it.d,it.s));});
+ if(!items.length){alert("所选格子都是空白，没有可重复的内容");return;}
  var touched={};
  items.forEach(function(it){
   var k=it.wk+"|"+it.d+"-"+it.s;if(touched[k])return;touched[k]=1;
@@ -1019,9 +1038,17 @@ function applySearch(){
  if(!searchRes.length)return;
  document.querySelectorAll(".cell").forEach(function(e){if(isMatch(+e.dataset.day,+e.dataset.slot,state.activeWeek))e.classList.add("match");});
 }
+/* 菜单已合并到可横向滚动的一行，下拉结果改用 fixed 定位避免被裁切 */
+function placeResults(){
+ var box=document.getElementById("searchResults");box.classList.add("open");
+ var r=document.getElementById("searchInput").getBoundingClientRect();
+ var w=box.offsetWidth||320;
+ box.style.left=Math.max(6,Math.min(r.left,window.innerWidth-w-6))+"px";
+ box.style.top=Math.min(r.bottom+4,window.innerHeight-40)+"px";
+}
 function renderSearchList(){
  var box=document.getElementById("searchResults");box.innerHTML="";
- if(!searchRes.length){box.innerHTML='<div class="sres-empty">无结果</div>';box.classList.add("open");return;}
+ if(!searchRes.length){box.innerHTML='<div class="sres-empty">无结果</div>';placeResults();return;}
  var tools=document.createElement("div");tools.className="sres-tools";
  var b1=document.createElement("button");b1.className="btn";b1.textContent="全选结果";
  b1.onclick=function(){enterMulti();searchRes.forEach(function(r){sel.cells[cellSelKey(r.d,r.s,r.wk)]=true;});updateSelVisual();};
@@ -1039,7 +1066,7 @@ function renderSearchList(){
   if(r.rep){var rp=document.createElement("span");rp.className="rep";rp.textContent="每周";div.appendChild(rp);}
   div.onclick=function(){goResult(i);};box.appendChild(div);
  });
- box.classList.add("open");
+ placeResults();
 }
 function goResult(i){
  if(!searchRes.length)return;
@@ -1071,6 +1098,9 @@ document.getElementById("searchInput").addEventListener("keydown",function(e){
 document.getElementById("searchPrev").onclick=function(){goResult(searchIdx-1);};
 document.getElementById("searchNext").onclick=function(){goResult(searchIdx+1);};
 document.addEventListener("click",function(e){if(!e.target.closest(".searchbox"))document.getElementById("searchResults").classList.remove("open");});
+var menuRow=document.getElementById("menuRow");
+if(menuRow)menuRow.addEventListener("scroll",function(){document.getElementById("searchResults").classList.remove("open");});
+window.addEventListener("resize",function(){document.getElementById("searchResults").classList.remove("open");});
 
 /* 格式面板控件 */
 document.getElementById("fmtClose").onclick=function(){document.getElementById("format").classList.remove("open");selected=null;document.querySelectorAll(".cell.selected").forEach(function(e){e.classList.remove("selected");});};
@@ -1153,6 +1183,11 @@ function renameWeek(){var w=week(),v=prompt("本周名称：",w.title||"");if(v!
 var setPanel=document.getElementById("settings");
 document.getElementById("btnSettings").onclick=function(){setPanel.classList.toggle("open");syncTopbar();};
 document.getElementById("btnResetSize").onclick=resetSizes;
+document.getElementById("btnResetSettings").onclick=function(){
+ if(!confirm("恢复所有默认设置？计划内容、备注和行列尺寸不会删除。"))return;
+ state.settings=defaultState().settings;
+ syncSettings();save();render();syncTopbar();
+};
 (function(){
  var sm=document.getElementById("summary"),hd=document.getElementById("summaryHead"),tg=document.getElementById("summaryToggle");
  function toggle(){sm.classList.toggle("collapsed");tg.textContent=sm.classList.contains("collapsed")?"▸":"▾";}
@@ -1202,7 +1237,7 @@ document.getElementById("helpClose").onclick=function(){mask.classList.remove("o
 mask.onclick=function(e){if(e.target===mask)mask.classList.remove("open");};
 
 /* 暴露只读测试钩子 */
-window.__wp={get state(){return state;},setRule:setRule,cellAt:cellAt,allSelItems:allSelItems,batchRepeat:batchRepeat,render:render,goResult:goResult,updateSummary:updateSummary,resetSizes:resetSizes};
+window.__wp={get state(){return state;},setRule:setRule,cellAt:cellAt,hasPlan:hasPlan,allSelItems:allSelItems,batchRepeat:batchRepeat,render:render,goResult:goResult,updateSummary:updateSummary,resetSizes:resetSizes};
 
 /* 启动：同步读取、立即渲染 */
 initSelects();syncSettings();render();

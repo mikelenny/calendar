@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="周计划时间表">
+  <rect width="64" height="64" rx="14" fill="#2563eb"/>
+  <rect x="9" y="13" width="46" height="42" rx="6" fill="#ffffff"/>
+  <path d="M9 24h46M9 34h46M9 44h46M20 24v31M31 24v31M42 24v31" stroke="#bfdbfe" stroke-width="2"/>
+  <path d="M9 20a6 6 0 0 1 6-6h34a6 6 0 0 1 6 6v4H9z" fill="#dbeafe"/>
+  <circle cx="47" cy="18" r="3.2" fill="#f59e0b"/>
+</svg>

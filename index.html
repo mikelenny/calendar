@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>周计划时间表 · 半小时格</title>
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --paper:#ffffff;--ink:#000000;--muted:#8b96a5;--line:#d7dee8;--line-strong:#aebacb;
+    --accent:#2563eb;--accent-soft:#eaf1ff;--danger:#ef4444;--danger-soft:#fff1f1;
+    --today-head:#ffe9b0;--mark-w:22px;--rail-w:116px;--cell-h:34px;--topbar-h:120px;
+    --shadow:0 6px 24px rgba(31,41,55,.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:#eef2f7;font-size:14px;line-height:1.4;-webkit-text-size-adjust:100%;}
+  button,input,select{font-family:inherit;font-size:inherit;color:inherit;}
+  button{cursor:pointer;}
+
+  /* 顶部 */
+  .topbar{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(31,41,55,.06);padding:9px 12px;}
+  .row1,.row2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .row1{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
+  .row1::-webkit-scrollbar{display:none;}
+  .row1>*{flex-shrink:0;}
+  .brand{font-weight:700;font-size:16px;white-space:nowrap;margin-right:2px;}
+  .brand small{font-weight:400;color:var(--muted);font-size:11px;margin-left:5px;}
+  .spacer{flex:1;min-width:4px;}
+  .clock{font-variant-numeric:tabular-nums;background:#fff4f4;color:#b91c1c;border:1px solid #fecaca;padding:4px 9px;border-radius:8px;font-weight:600;white-space:nowrap;font-size:12px;}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;transition:.15s;white-space:nowrap;font-size:13px;}
+  .btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .btn.danger:hover{border-color:var(--danger);color:var(--danger);background:var(--danger-soft);}
+  .btn.icon{padding:5px 8px;}
+  .btn.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .row2{margin-top:8px;gap:8px;}
+  .week-nav{display:flex;align-items:center;gap:4px;}
+  .week-label{font-weight:600;min-width:132px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px;}
+  .hint{color:var(--muted);font-size:11px;}
+
+  /* 搜索 */
+  .searchbox{position:relative;display:flex;align-items:center;gap:4px;}
+  .searchbox input[type=text]{border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:180px;background:#fff;font-size:13px;}
+  .searchbox input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}
+  .scount{font-size:11px;color:var(--muted);min-width:34px;text-align:center;white-space:nowrap;}
+  .sresults{display:none;position:fixed;top:0;left:0;width:320px;max-height:340px;overflow:auto;background:#fff;border:1px solid var(--line-strong);border-radius:10px;box-shadow:var(--shadow);z-index:60;}
+  .sresults.open{display:block;}
+  .sres{padding:6px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:12px;display:flex;gap:6px;align-items:center;}
+  .sres:last-child{border-bottom:none;}
+  .sres:hover{background:var(--accent-soft);}
+  .sres .pick{width:15px;height:15px;flex-shrink:0;accent-color:var(--accent);}
+  .sres .meta{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .sres .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+  .sres .rep{color:#b45309;font-size:10px;white-space:nowrap;}
+  .sres-tools{display:flex;gap:6px;padding:7px 10px;background:#f8fafc;border-bottom:1px solid var(--line);position:sticky;top:0;}
+  .sres-tools .btn{padding:3px 7px;font-size:11px;}
+  .sres-empty{padding:12px;color:var(--muted);font-size:12px;text-align:center;}
+
+  /* 批量条 */
+  .batchbar{display:none;margin-top:8px;padding:7px 10px;gap:6px;align-items:center;flex-wrap:wrap;background:var(--accent-soft);border:1px solid #bfd4ff;border-radius:9px;}
+  .batchbar.open{display:flex;}
+  .batchbar b{color:var(--accent);font-size:12px;}
+  .bcolor{display:flex;align-items:center;gap:3px;font-size:11px;color:#334155;}
+  .bcolor input[type=color]{width:26px;height:24px;border:1px solid var(--line);border-radius:5px;padding:1px;background:#fff;}
+
+  /* 设置 */
+  .settings{display:none;margin-top:8px;padding:10px 12px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;gap:12px;flex-wrap:wrap;align-items:flex-end;}
+  .settings.open{display:flex;}
+  .field{display:flex;flex-direction:column;gap:3px;}
+  .field label{font-size:11px;color:var(--muted);}
+  .field select,.field input[type=number],.field input[type=date]{border:1px solid var(--line);border-radius:7px;padding:5px 7px;background:#fff;min-width:84px;}
+  .field input[type=range]{width:120px;}
+  .field input[type=color]{width:100%;height:28px;border:1px solid var(--line);border-radius:7px;padding:2px;background:#fff;}
+  .check{display:flex;align-items:center;gap:5px;font-size:12px;padding-bottom:4px;}
+  .check input{width:15px;height:15px;}
+  .settings .btn{align-self:flex-end;}
+
+  /* 表格 */
+  .sheet-wrap{padding:12px;overflow:auto;max-height:calc(100vh - var(--topbar-h) - 12px);-webkit-overflow-scrolling:touch;}
+  .sheet{background:var(--paper);border:1px solid var(--line-strong);border-radius:10px;box-shadow:var(--shadow);min-width:760px;overflow:visible;}
+  .head{display:grid;grid-template-columns:var(--rail-w) repeat(7,minmax(120px,1fr));border-bottom:1px solid var(--line-strong);background:#fbfcfe;position:sticky;top:0;z-index:25;}
+  .hcorner{display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);border-right:1px solid var(--line);background:#fbfcfe;position:relative;}
+  .hday{padding:7px 6px;text-align:center;border-right:1px solid var(--line);user-select:none;background:#fbfcfe;cursor:pointer;position:relative;}
+  .hday:last-child{border-right:none;}
+  .hday .d1{font-weight:700;font-size:14px;}
+  .hday .d2{font-size:10px;color:var(--muted);margin-left:3px;}
+  .hday.today{background:var(--today-head);}
+  .hday.today .d1{color:#b45309;}
+  .hday.sel{background:#dbeafe !important;box-shadow:inset 0 0 0 2px var(--accent);}
+  .colmark{display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);background:#fff7e6;cursor:pointer;user-select:none;}
+  .colmark span{writing-mode:vertical-rl;font-size:9px;color:#b45309;letter-spacing:1px;}
+  /* 列宽拖拽手柄 */
+  .colresize{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:15;}
+  .colresize:hover,.colresize.active{background:linear-gradient(90deg,transparent,rgba(37,99,235,.35),transparent);}
+
+  .cols{display:grid;grid-template-columns:var(--rail-w) repeat(7,minmax(120px,1fr));position:relative;}
+  .rail{border-right:1px solid var(--line);position:relative;background:#fafbfc;}
+  .railslot{position:absolute;left:0;right:0;border-bottom:1px solid var(--line);font-size:8px;color:var(--muted);overflow:visible;cursor:pointer;}
+  .railslot.hidden{background:#fff7e6;color:#b45309;display:flex;align-items:center;justify-content:center;border-bottom:1px dashed #f0c987;}
+  .railslot.sel{background:#dbeafe;box-shadow:inset 0 0 0 2px var(--accent);z-index:3;}
+  /* 备注列：左侧选行手柄 + 可编辑备注 + 行高拖拽手柄 */
+  .rowpick{position:absolute;left:0;top:0;bottom:0;width:16px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#94a3b8;border-right:1px dashed var(--line);user-select:none;cursor:pointer;z-index:2;}
+  .rowpick.hour{color:#64748b;font-weight:700;}
+  .rowpick.half{color:#cbd5e1;font-size:8px;}
+  .rowpick:hover{color:var(--accent);background:rgba(37,99,235,.08);}
+  .railnote{position:absolute;left:18px;right:2px;top:1px;bottom:1px;padding:1px 3px;font-size:10px;line-height:1.25;color:#334155;overflow:hidden;white-space:pre-wrap;word-break:break-word;outline:none;user-select:text;}
+  .railnote:empty::before{content:"";}
+  .railnote:hover:empty::before{content:"点此写备注";color:#cbd5e1;}
+  .rowresize{position:absolute;left:0;right:0;bottom:-4px;height:9px;cursor:row-resize;z-index:16;}
+  .rowresize:hover,.rowresize.active{background:linear-gradient(0deg,transparent,rgba(37,99,235,.35),transparent);}
+  .daycol{position:relative;border-right:1px solid var(--line);}
+  .daycol:last-child{border-right:none;}
+  .daycol.today{box-shadow:inset 2px 0 0 #f59e0b;}
+  .colmarkcol{position:relative;border-right:1px solid var(--line);background:repeating-linear-gradient(45deg,#fff7e6 0,#fff7e6 6px,#fff2d6 6px,#fff2d6 12px);cursor:pointer;}
+  .colmarkcol span{position:absolute;top:8px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-size:9px;color:#b45309;}
+  .cells{position:absolute;inset:0 0 0 var(--mark-w);}
+  .hline{position:absolute;left:0;right:0;height:1px;background:var(--line);pointer-events:none;}
+  .marks{position:absolute;left:0;top:0;width:var(--mark-w);border-right:1px dashed var(--line);}
+  .mark{position:absolute;left:2px;transform:translateY(-50%);font-variant-numeric:tabular-nums;user-select:none;pointer-events:none;line-height:1;}
+  .mark.hour{font-weight:700;font-size:11px;color:#475569;}
+  .mark.half{font-size:10px;color:#64748b;font-weight:600;}
+
+  .cell{position:absolute;left:1px;right:1px;padding:3px 4px;border:1px solid transparent;border-radius:3px;background:#fff;color:var(--ink);white-space:pre-wrap;word-break:break-word;overflow:hidden;outline:none;font-size:13px;transition:box-shadow .12s;}
+  .cell:hover{box-shadow:inset 0 0 0 1px rgba(37,99,235,.45);}
+  .cell.selected{box-shadow:inset 0 0 0 2px var(--accent);z-index:5;}
+  .cell.sel{box-shadow:inset 0 0 0 2px var(--accent);background:#dbeafe !important;z-index:5;}
+  .cell.match{box-shadow:inset 0 0 0 2px #f59e0b;z-index:4;}
+  .cell.rep-cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#f59e0b;}
+  .cell.empty{color:transparent;}
+  .cell.hide{color:transparent !important;border-color:#e2e8f0 !important;}
+  .cell.hide::after{content:"+";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--accent);opacity:0;font-size:14px;font-weight:700;}
+  .cell.hide:hover::after{opacity:.9;}
+  body.reveal .cell.hide{background:rgba(37,99,235,.06) !important;outline:1px dashed var(--accent);outline-offset:-2px;}
+  body.reveal .cell.hide::after{opacity:.85;}
+  body.multi .cell{cursor:crosshair;user-select:none;}
+  .cell.now{box-shadow:inset 0 0 0 2px var(--danger);}
+  .cell.now.strong{background:var(--danger-soft) !important;box-shadow:inset 0 0 0 2px var(--danger),0 0 0 3px rgba(239,68,68,.18);z-index:6;}
+
+  .rowmark{position:absolute;left:0;right:0;background:#fff7e6;border-top:1px dashed #f0c987;border-bottom:1px dashed #f0c987;z-index:8;display:flex;align-items:center;justify-content:center;font-size:10px;color:#b45309;cursor:pointer;user-select:none;}
+  .rowmark:hover{background:#ffefc4;}
+  .nowline{position:absolute;left:0;right:0;height:2px;background:var(--danger);z-index:20;pointer-events:none;box-shadow:0 1px 3px rgba(239,68,68,.35);}
+  .nowline::before{content:"";position:absolute;left:-3px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--danger);}
+  .nowline .t{position:absolute;right:4px;top:-9px;background:var(--danger);color:#fff;font-size:10px;padding:1px 5px;border-radius:9px;font-variant-numeric:tabular-nums;}
+
+  /* 格式面板 */
+  .format{position:fixed;left:0;top:0;width:258px;z-index:40;background:#fff;border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow);padding:12px;display:none;}
+  .format.open{display:block;}
+  .format h3{margin:0 0 10px;font-size:14px;display:flex;align-items:center;gap:6px;cursor:move;user-select:none;}
+  .format h3 .ftitle{font-weight:700;}
+  .format h3 .fmt-pos{font-size:11px;color:var(--muted);font-weight:400;flex:1;}
+  .fmini{border:none;background:none;color:var(--muted);font-size:14px;line-height:1;padding:0 3px;}
+  .fmini:hover{color:var(--accent);}
+  .frow{display:flex;gap:8px;margin-bottom:9px;align-items:center;}
+  .frow>label{width:46px;font-size:12px;color:var(--muted);flex-shrink:0;}
+  .frow select,.frow input[type=number],.frow input[type=date]{flex:1;min-width:0;border:1px solid var(--line);border-radius:7px;padding:4px 6px;background:#fff;}
+  .frow input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-radius:6px;padding:1px;background:#fff;}
+  .swatches{display:flex;gap:3px;flex-wrap:wrap;}
+  .sw{width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.12);cursor:pointer;}
+  .mini{display:flex;gap:6px;flex-wrap:wrap;}
+  .mini .btn{padding:4px 8px;font-size:12px;}
+  .rep-note{font-size:11px;color:#b45309;background:#fff7e6;border:1px solid #f0c987;border-radius:6px;padding:4px 6px;margin-bottom:8px;display:none;}
+  .rep-note.show{display:block;}
+  .sep{height:1px;background:var(--line);margin:10px 0;}
+
+  /* 汇总面板（右上角） */
+  .summary{position:fixed;right:12px;top:calc(var(--topbar-h) + 10px);z-index:29;width:250px;max-height:70vh;background:#fff;border:1px solid var(--line-strong);border-radius:11px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;}
+  .summary-head{display:flex;align-items:center;gap:6px;padding:7px 10px;background:#fbfcfe;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;}
+  .summary-head b{font-size:12px;flex:1;}
+  .summary-head .badge{font-size:10px;color:var(--accent);background:var(--accent-soft);border-radius:9px;padding:1px 7px;}
+  .summary-head .fmini{font-size:13px;}
+  .summary-body{overflow:auto;padding:6px 10px 10px;}
+  .summary.collapsed .summary-body{display:none;}
+  .summary-group{font-size:11px;font-weight:700;color:var(--accent);margin:8px 0 3px;border-bottom:1px solid var(--line);padding-bottom:2px;}
+  .summary-group:first-child{margin-top:2px;}
+  .summary-item{font-size:11px;color:#334155;display:flex;gap:6px;padding:2px 0;line-height:1.35;}
+  .summary-item .tm{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;flex-shrink:0;}
+  .summary-item .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .summary-empty{font-size:11px;color:var(--muted);padding:8px 0;text-align:center;}
+
+  /* 帮助 */
+  .mask{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:50;display:none;align-items:center;justify-content:center;}
+  .mask.open{display:flex;}
+  .modal{background:#fff;border-radius:14px;padding:18px 20px;max-width:600px;width:92%;max-height:88vh;overflow:auto;box-shadow:var(--shadow);}
+  .modal h2{margin:0 0 10px;font-size:18px;}
+  .modal ul{margin:0 0 12px;padding-left:20px;}
+  .modal li{margin:5px 0;}
+  .modal .foot{text-align:right;}
+
+  @media (max-width:640px){
+    body{font-size:13px;}
+    .topbar{padding:8px 8px;}
+    .brand{font-size:14px;}
+    .brand small,.hint{display:none;}
+    .btn{padding:5px 8px;font-size:12px;}
+    .row2{gap:6px;}
+    .week-label{min-width:116px;font-size:12px;}
+    .searchbox{width:auto;}
+    .row1 .searchbox input[type=text]{width:132px;}
+    .row2 .searchbox{width:100%;}
+    .row2 .searchbox input[type=text]{flex:1;width:auto;}
+    .sresults{width:min(94vw,360px);}
+    .sheet-wrap{padding:6px;max-height:calc(100vh - var(--topbar-h) - 6px);}
+    .sheet{min-width:0;border-radius:8px;}
+    :root{--rail-w:22px;--mark-w:20px;--cell-h:32px;}
+    .head{grid-template-columns:var(--rail-w) repeat(7,minmax(0,1fr));}
+    .cols{grid-template-columns:var(--rail-w) repeat(7,minmax(0,1fr));}
+    .hday{padding:5px 1px;}
+    .hday .d1{font-size:11px;}
+    .hday .d2{display:block;margin:0;font-size:9px;}
+    .colmark span,.colmarkcol span{font-size:8px;}
+    .cell{font-size:11px;padding:2px 2px;line-height:1.25;}
+    .mark.hour{font-size:10px;}
+    .mark.half{font-size:9px;}
+    .railslot{font-size:7px;}
+    .rowmark{font-size:9px;}
+    .format{width:min(258px,calc(100vw - 20px));}
+    .batchbar,.settings{gap:6px;}
+    .summary{width:min(200px,calc(100vw - 24px));max-height:52vh;top:auto !important;bottom:12px;right:12px;}
+    .frow>label{width:40px;}
+  }
+  @media print{
+    body{background:#fff;}
+    .topbar,.format,.mask,.settings,.batchbar,.nowline .t,.rowmark{display:none !important;}
+    .sheet-wrap{padding:0;overflow:visible;max-height:none;}
+    .sheet{box-shadow:none;border:none;min-width:0;}
+    .head{position:static;}
+    @page{size:A4 landscape;margin:8mm;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar" id="topbar">
+  <div class="row1" id="menuRow">
+    <div class="brand">周计划时间表 <small>本地保存 · 可离线</small></div>
+    <div class="clock" id="clock">现在 --:--</div>
+    <button class="btn" id="btnToday">本周</button>
+    <div class="searchbox">
+      <input type="text" id="searchInput" placeholder="搜索计划（所有周）" autocomplete="off">
+      <span class="scount" id="searchCount"></span>
+      <button class="btn icon" id="searchPrev" title="上一个">‹</button>
+      <button class="btn icon" id="searchNext" title="下一个">›</button>
+      <div class="sresults" id="searchResults"></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="btnMulti">批量选择</button>
+    <button class="btn" id="btnReveal">显示隐藏格</button>
+    <button class="btn" id="btnSettings">设置</button>
+    <button class="btn" id="btnResetSize" title="恢复默认行高列宽">恢复默认尺寸</button>
+    <button class="btn" id="btnShowAll">显示所有</button>
+    <button class="btn" id="btnExport">导出</button>
+    <button class="btn" id="btnImport">导入</button>
+    <button class="btn" id="btnPrint">打印</button>
+    <button class="btn icon" id="btnHelp" title="说明">?</button>
+    <button class="btn danger" id="btnClear">清空本周</button>
+    <input type="file" id="fileInput" accept="application/json" style="display:none;">
+  </div>
+  <div class="row2">
+    <div class="week-nav">
+      <button class="btn icon" id="btnPrev">‹</button>
+      <div class="week-label" id="weekLabel"></div>
+      <button class="btn icon" id="btnNext">›</button>
+    </div>
+    <div class="hint">点时间轴选整行 · 点表头选整列 · 点格子输入 · 批量模式拖动多选</div>
+  </div>
+
+  <div class="batchbar" id="batchbar">
+    <b>批量</b><span class="hint" id="selCount">已选 0 格</span>
+    <label class="bcolor">字色<input type="color" id="btColor" value="#000000" title="批量改字体颜色"></label>
+    <label class="bcolor">底色<input type="color" id="btBg" value="#fffdf0" title="批量改底色"></label>
+    <label class="bcolor">边框<input type="color" id="btFrame" value="#000000" title="批量改边框颜色"></label>
+    <button class="btn" id="btRepeatForever" title="从本周起每周重复">每周重复</button>
+    <button class="btn" id="btRepeatUntil" title="重复到指定周为止">重复到…</button>
+    <button class="btn" id="btHide">隐藏所选</button>
+    <button class="btn" id="btUnhide">取消隐藏</button>
+    <button class="btn danger" id="btDelete">删除所选内容</button>
+    <button class="btn" id="btAll">全选</button>
+    <button class="btn" id="btNone">清除选择</button>
+    <button class="btn primary" id="btDone">完成</button>
+  </div>
+
+  <div class="settings" id="settings">
+    <div class="field"><label>开始时间</label><select id="setStart"></select></div>
+    <div class="field"><label>结束时间</label><select id="setEnd"></select></div>
+    <div class="field"><label>格子高度 <span id="cellHVal">34</span>px</label><input type="range" id="setCellH" min="22" max="80" value="34"></div>
+    <div class="field"><label>默认字体</label><select id="setFont"></select></div>
+    <div class="field"><label>有内容格底色</label><input type="color" id="setFillBg" value="#fffdf0"></div>
+    <div class="field"><label>字体颜色</label><input type="color" id="setFontColor" value="#000000"></div>
+    <div class="field"><label>边框颜色</label><input type="color" id="setFrameColor" value="#000000"></div>
+    <label class="check"><input type="checkbox" id="setMarks" checked> 时间标记</label>
+    <label class="check"><input type="checkbox" id="setTodayHi" checked> 高亮今天</label>
+    <button class="btn" id="btnResetSettings" title="只恢复默认设置，不删除计划和行列尺寸">恢复默认值</button>
+  </div>
+</div>
+
+<div class="sheet-wrap" id="sheetWrap">
+  <div class="sheet">
+    <div class="head" id="head"></div>
+    <div class="cols" id="cols"></div>
+  </div>
+</div>
+
+<div class="summary collapsed" id="summary">
+  <div class="summary-head" id="summaryHead"><b>📋 本周计划汇总</b><span class="badge" id="summaryBadge">0 项</span><button class="fmini" id="summaryToggle" title="折叠/展开">▸</button></div>
+  <div class="summary-body" id="summaryBody"></div>
+</div>
+
+<div class="format" id="format">
+  <h3 id="fmtHandle"><span class="ftitle">格子格式</span><span class="fmt-pos" id="fmtPos"></span><button class="fmini" id="fmtFollow" title="重新跟随">↺</button><button class="fmini" id="fmtClose" title="关闭">×</button></h3>
+  <div class="rep-note" id="repNote"></div>
+  <div class="frow"><label>字体</label><select id="fmtFont"></select></div>
+  <div class="frow"><label>字号</label><input type="number" id="fmtSize" min="8" max="48" placeholder="默认"></div>
+  <div class="frow"><label>字色</label><input type="color" id="fmtColor" value="#000000"><div class="swatches" id="fmtColorSw"></div></div>
+  <div class="frow"><label>底色</label><input type="color" id="fmtBg" value="#fffdf0"><div class="swatches" id="fmtBgSw"></div></div>
+  <div class="frow"><label>边框</label><input type="color" id="fmtFrame" value="#000000"><div class="swatches" id="fmtFrameSw"></div></div>
+  <div class="frow"><label>跨行</label><select id="fmtSpan">
+    <option value="1">1 格 (30 分钟)</option><option value="2">2 格 (1 小时)</option>
+    <option value="3">3 格 (1.5 小时)</option><option value="4">4 格 (2 小时)</option>
+    <option value="5">5 格 (2.5 小时)</option><option value="6">6 格 (3 小时)</option>
+    <option value="8">8 格 (4 小时)</option><option value="12">12 格 (6 小时)</option>
+    <option value="custom">自定义…</option>
+  </select></div>
+  <div class="frow" id="spanCustomRow" style="display:none;"><label>格数</label><input type="number" id="spanCustom" min="1" max="48" value="5"><span class="hint" id="spanCustomHint">= 2.5 小时</span></div>
+  <div class="sep"></div>
+  <div class="frow"><label>持续</label><select id="fmtRepeat">
+    <option value="once">仅本周</option>
+    <option value="until">持续到某周</option>
+    <option value="forever">永久（每周重复）</option>
+  </select></div>
+  <div class="frow" id="repUntilRow" style="display:none;"><label>截止周</label><input type="date" id="fmtRepeatEnd"><button class="btn" id="fmtRepeatApply">应用</button></div>
+  <div class="mini">
+    <button class="btn" id="fmtBold"><b>B</b></button>
+    <button class="btn" id="fmtItalic"><i>I</i></button>
+    <button class="btn" id="fmtHide">隐藏此格内容</button>
+  </div>
+  <div class="sep"></div>
+  <div class="mini">
+    <button class="btn" id="fmtCopy">复制格式</button>
+    <button class="btn" id="fmtPaste">粘贴格式</button>
+    <button class="btn danger" id="fmtDelete">清空内容</button>
+  </div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="modal">
+    <h2>使用说明</h2>
+    <ul>
+      <li><b>时间标记</b>：格子左上角交点处，整点显示数字（8、9…），半点显示小号 <i>30</i>（即 9:30）。</li>
+      <li><b>填写计划</b>：点格子直接输入；有内容的格子自动用边框框出时间段，底色默认淡黄，空格白色，字色/边框默认黑。</li>
+      <li><b>持续/重复</b>：选中格子，在格式面板「持续」里选“持续到某周”或“永久（每周重复）”。永久=从本周起每周自动出现；持续到某周=到指定周为止。左侧橙色竖条表示来自重复计划；空白格不会生成重复规则，也不会被标橙。批量模式下选中整行/整列或搜索结果后，点“每周重复”或“重复到…”也能批量设置（自动跳过空白格）。</li>
+      <li><b>Excel 式选行/选列</b>：直接点左侧时间轴选中整行、点“周一”等表头选中整列（自动进入批量模式，高亮显示）；再次点击取消。双击表头可重命名本周。</li>
+      <li><b>隐藏的两种</b>：① 整行/整列隐藏：选中后“隐藏所选”——格子完全移除（像 Excel），留橙色标记，点标记恢复。② 单格隐藏：格式面板“隐藏此格内容”——只藏内容留格子，“显示隐藏格”可见虚线框点回。</li>
+      <li><b>批量多选</b>：批量模式下点击格子切换、按住拖动连续选；批量条可批量改字色/底色/边框、隐藏、删除内容，可跨周操作。</li>
+      <li><b>搜索自动多选</b>：输入搜索词后自动选中全部结果（跨周），直接到批量条统一改色/删除/隐藏；结果列表勾选框可增减。点结果可跳转到该格。</li>
+      <li><b>备注列</b>：最左侧“备注”列每个格子可填写文字（左侧小数字点选整行，格内输入备注，底边拖行高）。</li>
+      <li><b>行列尺寸</b>：拖表头列右边缘改列宽、拖备注格底边改行高；“恢复默认尺寸”一键还原（不删内容）。</li>
+      <li><b>设置</b>：开始/结束时间可选到 24:00；“恢复默认值”只还原设置（字体、颜色、时间范围等），不删除计划和行列尺寸。</li>
+      <li><b>跨行时长</b>：跨行下拉已标注时长（如 5 格 = 2.5 小时），选“自定义…”可填任意格数。</li>
+      <li><b>汇总</b>：右上角“本周计划汇总”按星期列出全部计划的时间跨度与内容，可折叠。</li>
+      <li><b>手机/离线</b>：7 列自适应铺满、表头滚动时吸顶固定、顶部按钮可左右滑动；数据本地保存打开即读，页面由缓存秒开。</li>
+    </ul>
+    <div class="foot"><button class="btn primary" id="helpClose">知道了</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var KEY="weeklyPlanner.v1",VERSION=4;
+var DAYS=["周一","周二","周三","周四","周五","周六","周日"];
+var WD=["日","一","二","三","四","五","六"];
+var FONTS=[["默认",""],["系统无衬线","-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif"],["宋体","SimSun,'Songti SC',serif"],["黑体","SimHei,'Heiti SC',sans-serif"],["楷体","KaiTi,'Kaiti SC',serif"],["微软雅黑","'Microsoft YaHei','PingFang SC',sans-serif"],["Arial","Arial,sans-serif"],["Georgia","Georgia,serif"],["Times New Roman","'Times New Roman',serif"]];
+var BG_SW=["#fffdf0","#ffffff","#fff7cc","#ffe4e6","#e0f2fe","#dcfce7","#f3e8ff","#f1f5f9"];
+var FG_SW=["#000000","#dc2626","#2563eb","#16a34a","#9333ea","#ea580c","#0891b2"];
+var FR_SW=["#000000","#374151","#dc2626","#2563eb","#16a34a","#9333ea"];
+function pad(n){return String(n).padStart(2,"0");}
+function blankCell(){return {text:"",font:"",size:0,color:"",bg:"",frame:"",bold:false,italic:false,span:1,hidden:false};}
+/* 是否算「有内容」：纯空格（仅 hidden/span）不算计划，不能被判为重复内容 */
+function hasPlan(c){return !!(c&&typeof c==="object"&&(c.text||c.bg||c.frame||c.size||c.font||c.bold||c.italic));}
+function defaultState(){
+ return {version:VERSION,
+  settings:{startHour:6,endHour:24,cellH:34,font:"",fillBg:"#fffdf0",fontColor:"#000000",frameColor:"#000000",showMarks:true,todayHi:true},
+  activeWeek:keyOf(mondayOf(new Date())),weeks:{},rules:[],overrides:{},notes:{},colWidths:{},rowHeights:{}};
+}
+function normalize(s){
+ if(!s||!s.weeks) return defaultState();
+ var d=defaultState();
+ s.settings=Object.assign({},d.settings,s.settings||{});
+ if(!s.settings.fillBg) s.settings.fillBg=s.settings.cellBg||d.settings.fillBg;
+ s.version=VERSION;
+ if(!Array.isArray(s.rules))s.rules=[];
+ /* 清理历史上误建的空白重复规则，避免空白格显示橙色重复标记 */
+ s.rules=s.rules.filter(function(r){return r&&hasPlan(r.data);});
+ if(!s.overrides||typeof s.overrides!=="object")s.overrides={};
+ if(!s.colWidths||typeof s.colWidths!=="object")s.colWidths={};
+ if(!s.rowHeights||typeof s.rowHeights!=="object")s.rowHeights={};
+ if(!s.notes||typeof s.notes!=="object")s.notes={};
+ Object.keys(s.weeks).forEach(function(k){
+   var w=s.weeks[k];
+   if(!w.cells)w.cells={};
+   if(!w.hiddenRows)w.hiddenRows={};
+   if(!w.hiddenCols)w.hiddenCols={};
+   if(!w.notes)w.notes={};
+   Object.keys(w.cells).forEach(function(ck){if(w.cells[ck].frame===undefined)w.cells[ck].frame="";});
+ });
+ if(!s.weeks[s.activeWeek])s.activeWeek=d.activeWeek;
+ return s;
+}
+function load(){try{var raw=localStorage.getItem(KEY);if(raw)return normalize(JSON.parse(raw));}catch(e){}return defaultState();}
+var saveTimer=null;
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){console.warn("保存失败",e);}},100);}
+function mondayOf(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
+function keyOf(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function addDays(d,n){var x=new Date(d.getTime());x.setDate(x.getDate()+n);return x;}
+function parseKey(k){var p=k.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+function weekLabel(wk){var d=parseKey(wk);return (d.getMonth()+1)+"/"+d.getDate();}
+function weekCmp(a,b){return a<b?-1:(a>b?1:0);}
+
+var state=load();
+var selected=null,copiedFmt=null;
+var multiMode=false,revealMode=false;
+var sel={cells:{},rows:{},cols:{}}; /* 键含周: "wk|d-s" / "wk|s" / "wk|d" */
+var drag=null;
+var manualPanelPos=false,draggingPanel=false,pdx=0,pdy=0,plx=0,ply=0;
+var layout=null,searchRes=[],searchIdx=0;
+
+/* ---------- 数据访问：周 + 重复规则叠加 ---------- */
+function week(wk){wk=wk||state.activeWeek;if(!state.weeks[wk])state.weeks[wk]={title:"",cells:{},hiddenRows:{},hiddenCols:{},notes:{}};if(!state.weeks[wk].notes)state.weeks[wk].notes={};return state.weeks[wk];}
+function rows(){return (state.settings.endHour-state.settings.startHour)*2;}
+function cellH(){return state.settings.cellH;}
+function slotH(s){return state.rowHeights[s]||cellH();}
+function slotTime(s){var m=state.settings.startHour*60+s*30;return pad(Math.floor(m/60))+":"+pad(m%60);}
+function ck(d,s){return d+"-"+s;}
+/* 规则是否在某周生效 */
+function ruleAt(r,wk){return !!r && weekCmp(wk,r.from)>=0 && (!r.until||weekCmp(wk,r.until)<=0);}
+/* 找到在某周某格生效的规则（取开始周最近的） */
+function ruleFor(d,s,wk){
+ var best=null;
+ state.rules.forEach(function(r){if(r.d===d&&r.s===s&&hasPlan(r.data)&&ruleAt(r,wk)){if(!best||weekCmp(r.from,best.from)>0)best=r;}});
+ return best;
+}
+/* 覆盖例外键: 周|d-s */
+function ovKey(wk,d,s){return wk+"|"+d+"-"+s;}
+/* 取得某周某格的有效数据（不创建） */
+function cellAt(wk,d,s){
+ var ov=state.overrides[ovKey(wk,d,s)];
+ if(ov)return ov; /* 例外：null 表示删除该重复格；对象表示该周独立内容 */
+ var w=state.weeks[wk];
+ if(w&&w.cells[ck(d,s)])return w.cells[ck(d,s)];
+ var r=ruleFor(d,s,wk);
+ if(r)return r.data;
+ return null;
+}
+/* 判断某格是否来自重复 */
+function isFromRule(wk,d,s){
+ if(state.overrides[ovKey(wk,d,s)]!==undefined)return false;
+ if((state.weeks[wk]||{cells:{}}).cells[ck(d,s)])return false;
+ return !!ruleFor(d,s,wk);
+}
+/* 取得可写副本：把来源数据“落地”为该周独立格 */
+function writable(wk,d,s){
+ var k=ovKey(wk,d,s),ov=state.overrides[k];
+ if(ov){if(ov===null){var c0=blankCell();state.overrides[k]=c0;return c0;}return ov;}
+ var w=week(wk);
+ if(w.cells[ck(d,s)])return w.cells[ck(d,s)];
+ var r=ruleFor(d,s,wk);
+ var c=r?JSON.parse(JSON.stringify(r.data)):blankCell();
+ w.cells[ck(d,s)]=c;
+ return c;
+}
+function ensureCell(d,s){return writable(state.activeWeek,d,s);}
+/* 删除某周某格的有效内容（同时清掉重复来源对该周的影响） */
+function clearAt(wk,d,s){
+ var k=ovKey(wk,d,s);
+ delete state.overrides[k];
+ var w=state.weeks[wk];if(w)delete w.cells[ck(d,s)];
+ var r=ruleFor(d,s,wk);
+ if(r){ /* 用例外屏蔽该周 */
+   state.overrides[k]=null;
+ } else if(state.overrides[k]===null){delete state.overrides[k];}
+}
+/* 生成重复规则：from=当前周，until=截止周(null=永久) */
+function setRule(wk,d,s,until){
+ var src=cellAt(wk,d,s);
+ if(!hasPlan(src)){ /* 空白格不建重复规则，否则会被当成橙色重复内容 */
+   removeRule(wk,d,s);delete state.overrides[ovKey(wk,d,s)];return false;
+ }
+ var data=JSON.parse(JSON.stringify(src));
+ /* 清掉该格从 from 起所有周的本地内容，避免与规则重复/冲突 */
+ var end=until||keyOf(addDays(parseKey(wk),365*20));
+ Object.keys(state.weeks).forEach(function(w){
+  if(weekCmp(w,fromOK(wk))>=0&&weekCmp(w,end)<=0){
+    if(state.weeks[w].cells)delete state.weeks[w].cells[ck(d,s)];
+  }
+  delete state.overrides[ovKey(w,d,s)];
+ });
+ /* 删除同 d-s 且 from=wk 的旧规则 */
+ state.rules=state.rules.filter(function(r){return !(r.d===d&&r.s===s&&r.from===wk);});
+ state.rules.push({d:d,s:s,from:wk,until:until||null,data:data});
+ return true;
+}
+function fromOK(wk){return wk;}
+function removeRule(wk,d,s){
+ state.rules=state.rules.filter(function(r){return !(r.d===d&&r.s===s&&r.from===wk);});
+}
+/* 当前格正在生效的规则 */
+function activeRule(d,s){return ruleFor(d,s,state.activeWeek);}
+
+function fillSelect(el,arr,val){el.innerHTML="";arr.forEach(function(o){var op=document.createElement("option");op.value=o[1];op.textContent=o[0];if(o[1]===val)op.selected=true;el.appendChild(op);});}
+function initSelects(){
+ var ss=document.getElementById("setStart"),es=document.getElementById("setEnd");
+ for(var h=0;h<24;h++){var a=document.createElement("option");a.value=h;a.textContent=pad(h)+":00";ss.appendChild(a);}
+ for(var h2=0;h2<=24;h2++){var b=document.createElement("option");b.value=h2;b.textContent=pad(h2)+":00";es.appendChild(b);}
+ ss.value=state.settings.startHour;es.value=state.settings.endHour;
+ fillSelect(document.getElementById("setFont"),FONTS,state.settings.font);
+ fillSelect(document.getElementById("fmtFont"),FONTS,"");
+}
+function buildLayout(){
+ var total=rows(),hidden=week().hiddenRows||{},out=[],y=0;
+ for(var s=0;s<total;s++){var hd=!!hidden[s],hh=hd?16:slotH(s);out.push({top:y,height:hh,hidden:hd});y+=hh;}
+ out.push({top:y,height:0,hidden:false});
+ return {slots:out,total:total,height:y};
+}
+
+function render(){
+ var s=state.settings,w=week(),total=rows(),h=cellH();
+ layout=buildLayout();
+ document.documentElement.style.setProperty("--cell-h",h+"px");
+ document.body.classList.toggle("multi",multiMode);
+ document.body.classList.toggle("reveal",revealMode);
+
+ var hiddenCols=w.hiddenCols||{};
+ var parts=["var(--rail-w)"];
+ for(var d=0;d<7;d++){
+   if(hiddenCols[d]){parts.push("var(--mark-w)");continue;}
+   var cw=state.colWidths[d];
+   parts.push(cw?(Math.round(cw)+"px"):("minmax("+(window.innerWidth<=640?"0":"120")+"px,1fr)"));
+ }
+ var head=document.getElementById("head"),cols=document.getElementById("cols");
+ head.style.gridTemplateColumns=parts.join(" ");
+ cols.style.gridTemplateColumns=parts.join(" ");
+
+ var todayIdx=(new Date().getDay()+6)%7;
+ var mon=parseKey(state.activeWeek),sun=addDays(mon,6);
+ var wt=w.title?" · "+w.title:"";
+ document.getElementById("weekLabel").textContent=weekLabel(state.activeWeek)+" — "+weekLabel(keyOf(sun))+wt;
+
+ head.innerHTML="";
+ var hc=document.createElement("div");hc.className="hcorner";hc.textContent="备注";hc.title="备注列 · 可在下方格子填写备注";head.appendChild(hc);
+ for(var d=0;d<7;d++){
+  var el;
+  if(hiddenCols[d]){
+    el=document.createElement("div");el.className="colmark";el.title="点击恢复 "+DAYS[d];
+    el.innerHTML="<span>"+DAYS[d]+" 隐藏</span>";
+    el.onclick=function(day){return function(){restoreCol(day);};}(d);
+  }else{
+    var dt=addDays(mon,d);
+    el=document.createElement("div");el.className="hday"+((s.todayHi&&d===todayIdx)?" today":"");
+    el.dataset.day=d;
+    el.innerHTML='<span class="d1">'+DAYS[d]+'</span><span class="d2">'+(dt.getMonth()+1)+'/'+dt.getDate()+'</span>';
+    el.title="点击选整列（再点取消）· 双击重命名本周 · 拖右边缘调列宽";
+    el.ondblclick=function(ev){ev.preventDefault();renameWeek();};
+    el.onclick=function(day){return function(){enterMulti();toggleSelCol(day,state.activeWeek);};}(d);
+    var cr=document.createElement("div");cr.className="colresize";cr.dataset.day=d;
+    cr.onpointerdown=function(ev){ev.stopPropagation();startColResize(+ev.currentTarget.dataset.day,ev);};
+    el.appendChild(cr);
+  }
+  if(sel.cols[state.activeWeek+"|"+d])el.classList.add("sel");
+  head.appendChild(el);
+ }
+
+ cols.innerHTML="";
+ var rail=document.createElement("div");rail.className="rail";rail.style.height=layout.height+"px";
+ var notes=w.notes||{};
+ for(var s0=0;s0<total;s0++){
+   var rs=layout.slots[s0],r=document.createElement("div");
+   r.className="railslot"+(rs.hidden?" hidden":"");
+   r.style.top=rs.top+"px";r.style.height=rs.height+"px";
+   r.dataset.slot=s0;
+   if(rs.hidden){
+     r.textContent="⌃ "+slotTime(s0);
+     r.title="点击恢复 "+slotTime(s0)+" 整行";
+     r.onclick=function(sl){return function(){restoreRow(sl);};}(s0);
+   }else{
+     /* 左侧选行手柄：整点显示小时，半点显示小点 */
+     var pick=document.createElement("span");
+     var mins0=s.startHour*60+s0*30;
+     pick.className="rowpick"+(mins0%60===0?" hour":" half");
+     pick.textContent=mins0%60===0?String(Math.floor(mins0/60)):"·";
+     pick.title="点击选整行（再点取消）";
+     pick.onclick=function(sl){return function(ev){ev.stopPropagation();enterMulti();toggleSelRow(sl,state.activeWeek);};}(s0);
+     r.appendChild(pick);
+     /* 备注可编辑格 */
+     var note=document.createElement("div");
+     note.className="railnote";note.contentEditable=multiMode?"false":"true";note.spellcheck=false;
+     note.dataset.slot=s0;note.textContent=notes[s0]||"";
+     note.addEventListener("input",function(ev){
+       var sl=+ev.target.dataset.slot,nt=week().notes;
+       nt[sl]=ev.target.innerText;if(!nt[sl])delete nt[sl];save();updateSummary();
+     });
+     r.appendChild(note);
+     /* 行高拖拽手柄 */
+     var rz=document.createElement("div");rz.className="rowresize";rz.dataset.slot=s0;
+     rz.onpointerdown=function(ev){ev.stopPropagation();startRowResize(+ev.currentTarget.dataset.slot,ev);};
+     r.appendChild(rz);
+   }
+   if(sel.rows[state.activeWeek+"|"+s0])r.classList.add("sel");
+   rail.appendChild(r);
+ }
+ cols.appendChild(rail);
+
+ var covered=[[],[],[],[],[],[],[]];
+ for(var day=0;day<7;day++)for(var ss=0;ss<total;ss++){
+  var cc=cellAt(state.activeWeek,day,ss);
+  if(hasPlan(cc)){var sp0=Math.max(1,Math.min(cc.span||1,total-ss));for(var i=1;i<sp0;i++)if(ss+i<total)covered[day][ss+i]=true;}
+ }
+ for(var day2=0;day2<7;day2++){
+  var el2;
+  if(hiddenCols[day2]){
+    el2=document.createElement("div");el2.className="colmarkcol";el2.style.height=layout.height+"px";
+    el2.title="点击恢复 "+DAYS[day2];el2.innerHTML="<span>已隐藏</span>";
+    el2.onclick=function(d2){return function(){restoreCol(d2);};}(day2);
+    cols.appendChild(el2);continue;
+  }
+  el2=document.createElement("div");el2.className="daycol"+((s.todayHi&&day2===todayIdx)?" today":"");
+  el2.style.height=layout.height+"px";
+  var area=document.createElement("div");area.className="cells";
+  for(var i2=0;i2<=total;i2++){
+    if(i2<total&&layout.slots[i2].hidden)continue;
+    var ln=document.createElement("div");ln.className="hline";ln.style.top=layout.slots[i2].top+"px";area.appendChild(ln);
+  }
+  var marks=document.createElement("div");marks.className="marks";
+  if(s.showMarks){
+    for(var i3=0;i3<total;i3++){
+      if(layout.slots[i3].hidden)continue;
+      var mins=s.startHour*60+i3*30,hh=Math.floor(mins/60),mm=mins%60;
+      var m=document.createElement("div");m.className="mark "+(mm===0?"hour":"half");
+      m.style.top=layout.slots[i3].top+"px";m.textContent=mm===0?String(hh):"30";marks.appendChild(m);
+    }
+  }
+  el2.appendChild(marks);
+  for(var slot2=0;slot2<total;slot2++){
+    if(layout.slots[slot2].hidden||covered[day2][slot2])continue;
+    var c=cellAt(state.activeWeek,day2,slot2) || null;
+    if(!hasPlan(c))c=null;
+    var cell=document.createElement("div");
+    cell.className="cell";cell.contentEditable=multiMode?"false":"true";cell.spellcheck=false;
+    cell.dataset.day=day2;cell.dataset.slot=slot2;cell.dataset.key=state.activeWeek+"|"+day2+"-"+slot2;
+    var sp2=c?Math.max(1,Math.min(c.span||1,total-slot2)):1;
+    cell.dataset.span=sp2;
+    cell.style.top=layout.slots[slot2].top+"px";
+    cell.style.height=Math.max(8,layout.slots[slot2+sp2].top-layout.slots[slot2].top-2)+"px";
+    applyCellStyle(cell,c);
+    if(isFromRule(state.activeWeek,day2,slot2))cell.classList.add("rep-cover");
+    if(selected&&selected.d===day2&&selected.s===slot2&&!multiMode)cell.classList.add("selected");
+    if(isSel(day2,slot2,state.activeWeek))cell.classList.add("sel");
+    if(searchRes.length&&isMatch(day2,slot2,state.activeWeek))cell.classList.add("match");
+    area.appendChild(cell);
+  }
+  el2.appendChild(area);cols.appendChild(el2);
+ }
+ for(var s1=0;s1<total;s1++){
+   if(!layout.slots[s1].hidden)continue;
+   var rm=document.createElement("div");rm.className="rowmark";rm.dataset.slot=s1;
+   rm.style.top=layout.slots[s1].top+"px";rm.style.height=layout.slots[s1].height+"px";
+   rm.textContent="⌃ "+slotTime(s1)+" – "+slotTime(s1+1)+" 已隐藏，点击恢复";
+   rm.onclick=function(sl){return function(){restoreRow(sl);};}(s1);
+   cols.appendChild(rm);
+ }
+ var nl=document.createElement("div");nl.className="nowline";nl.id="nowline";nl.style.display="none";nl.innerHTML='<span class="t"></span>';
+ cols.appendChild(nl);
+ updateNow();updateSelCount();syncTopbar();updateSummary();
+ if(selected&&!multiMode)positionPanel();
+}
+
+function applyCellStyle(el,c){
+ el.textContent=c?(c.text||""):"";
+ el.style.fontFamily="";el.style.fontSize="";el.style.color="";el.style.backgroundColor="";el.style.fontWeight="";el.style.fontStyle="";el.style.border="";
+ el.classList.remove("hide","empty");
+ if(c){
+   if(c.font)el.style.fontFamily=c.font;
+   if(c.size)el.style.fontSize=c.size+"px";
+   el.style.color=c.color||state.settings.fontColor;
+   el.style.backgroundColor=c.bg||(c.text?state.settings.fillBg:"");
+   el.style.fontWeight=c.bold?"700":"";el.style.fontStyle=c.italic?"italic":"";
+   if(c.text)el.style.border="2px solid "+(c.frame||state.settings.frameColor);
+   if(c.hidden)el.classList.add("hide");
+   if(!c.text)el.classList.add("empty");
+ }else{
+   el.style.fontFamily=state.settings.font;
+   el.style.color=state.settings.fontColor;
+ }
+}
+
+function syncTopbar(){
+ var h=document.getElementById("topbar").offsetHeight;
+ document.documentElement.style.setProperty("--topbar-h",h+"px");
+ var sm=document.getElementById("summary");if(sm)sm.style.top=(h+10)+"px";
+}
+
+/* ---------- 列宽 / 行高拖拽 ---------- */
+var resizing=null;
+function startColResize(day,ev){
+ ev.preventDefault();
+ var hd=document.querySelectorAll(".hday")[day],w0=state.colWidths[day]||(hd?hd.getBoundingClientRect().width:120);
+ resizing={type:"col",day:day,x:ev.clientX,start:w0};
+ ev.currentTarget.classList.add("active");document.body.style.cursor="col-resize";
+}
+function startRowResize(slot,ev){
+ ev.preventDefault();resizing={type:"row",slot:slot,y:ev.clientY,start:slotH(slot)};
+ ev.currentTarget.classList.add("active");document.body.style.cursor="row-resize";
+}
+document.addEventListener("pointermove",function(e){
+ if(!resizing)return;
+ if(resizing.type==="col"){
+   var delta=e.clientX-resizing.x;
+   var min=window.innerWidth<=640?40:70;
+   state.colWidths[resizing.day]=Math.max(min,Math.round(resizing.start+delta));
+   applyResizeLive();
+ }else{
+   var d=e.clientY-resizing.y;
+   state.rowHeights[resizing.slot]=Math.max(18,Math.round(resizing.start+d));
+   applyResizeLive();
+ }
+});
+document.addEventListener("pointerup",function(){
+ if(!resizing)return;
+ resizing=null;document.body.style.cursor="";
+ document.querySelectorAll(".colresize.active,.rowresize.active").forEach(function(e){e.classList.remove("active");});
+ save();render();updateSummary();
+});
+/* 拖拽中只改 grid 模板与格子位置，不整表重建（保持拖拽手柄） */
+function applyResizeLive(){
+ var w=week(),hiddenCols=w.hiddenCols||{},parts=["var(--rail-w)"];
+ for(var d=0;d<7;d++){
+   if(hiddenCols[d]){parts.push("var(--mark-w)");continue;}
+   var cw=state.colWidths[d];
+   parts.push(cw?(Math.round(cw)+"px"):("minmax("+(window.innerWidth<=640?"0":"120")+"px,1fr)"));
+ }
+ var tpl=parts.join(" ");
+ document.getElementById("head").style.gridTemplateColumns=tpl;
+ document.getElementById("cols").style.gridTemplateColumns=tpl;
+ if(resizing&&resizing.type==="row"){
+   layout=buildLayout();
+   var total=rows();
+   document.querySelectorAll(".railslot").forEach(function(r){var sl=+r.dataset.slot;if(layout.slots[sl]){r.style.top=layout.slots[sl].top+"px";r.style.height=layout.slots[sl].height+"px";}});
+   document.querySelectorAll(".cell").forEach(function(c){
+     var sl=+c.dataset.slot,sp=+c.dataset.span;
+     if(layout.slots[sl])c.style.top=layout.slots[sl].top+"px";
+     if(layout.slots[sl+sp])c.style.height=Math.max(8,layout.slots[sl+sp].top-layout.slots[sl].top-2)+"px";
+   });
+   var rail=document.querySelector(".rail"),dcols=document.querySelectorAll(".daycol"),rm=document.querySelector(".rowmark");
+   if(rail)rail.style.height=layout.height+"px";
+   dcols.forEach(function(e){e.style.height=layout.height+"px";});
+   if(rm){var sl2=+rm.dataset.slot;if(layout.slots[sl2]){rm.style.top=layout.slots[sl2].top+"px";rm.style.height=layout.slots[sl2].height+"px";}}
+ }
+}
+function resetSizes(){
+ if(!confirm("恢复默认行高与列宽？备注和计划内容不会删除。"))return;
+ state.colWidths={};state.rowHeights={};save();render();updateSummary();
+}
+
+/* ---------- 本周汇总 ---------- */
+function updateSummary(){
+ var body=document.getElementById("summaryBody"),badge=document.getElementById("summaryBadge");
+ if(!body)return;
+ var effective=cellAt,mon=parseKey(state.activeWeek),list=[],n=0;
+ for(var d=0;d<7;d++){
+   var items=[];
+   for(var s=0;s<rows();s++){
+     if((week().hiddenRows||{})[s])continue;
+     var c=cellAt(state.activeWeek,d,s);
+     if(!c||typeof c!=="object"||c.hidden||!c.text)continue;
+     /* 被前面跨行格覆盖的时段跳过 */
+     var coveredByPrev=false;
+     for(var k=Math.max(0,s-12);k<s;k++){var pc=cellAt(state.activeWeek,d,k);if(pc&&pc!==null){var psp=Math.max(1,Math.min(pc.span||1,rows()-k));if(k+psp>s){coveredByPrev=true;break;}}}
+     if(coveredByPrev)continue;
+     var sp=Math.max(1,Math.min(c.span||1,rows()-s));
+     var endT=slotTime(s+sp);
+     items.push({s:s,txt:c.text,tm:slotTime(s)+"–"+endT});n++;
+   }
+   if(items.length)list.push({d:d,items:items});
+ }
+ badge.textContent=n+" 项";
+ if(!n){body.innerHTML='<div class="summary-empty">本周暂无计划</div>';return;}
+ var html="";
+ list.forEach(function(g){
+   html+='<div class="summary-group">'+DAYS[g.d]+'</div>';
+   g.items.forEach(function(it){html+='<div class="summary-item"><span class="tm">'+it.tm+'</span><span class="tx">'+escapeHtml(it.txt.replace(/\n/g," "))+'</span></div>';});
+ });
+ body.innerHTML=html;
+}
+function escapeHtml(x){return String(x).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+function updateNow(){
+ var d=new Date(),mins=d.getHours()*60+d.getMinutes();
+ document.getElementById("clock").textContent="现在 "+pad(d.getHours())+":"+pad(d.getMinutes())+" 周"+WD[d.getDay()];
+ var nl=document.getElementById("nowline");if(!nl)return;
+ var s=state.settings,start=s.startHour*60,total=rows(),pos=(mins-start)/30;
+ var sl=Math.floor(pos),hidden=layout&&layout.slots[sl]&&layout.slots[sl].hidden;
+ if(!s.todayHi||pos<0||pos>total||hidden){nl.style.display="none";}
+ else{
+   nl.style.display="block";
+   nl.style.top=(layout.slots[sl].top+(pos-sl)*slotH(sl))+"px";
+   nl.querySelector(".t").textContent=pad(d.getHours())+":"+pad(d.getMinutes());
+ }
+ var todayIdx=(d.getDay()+6)%7;
+ document.querySelectorAll(".cell").forEach(function(e){
+  var st=+e.dataset.slot,sp=+e.dataset.span,day=+e.dataset.day;
+  var on=s.todayHi&&!multiMode&&sl>=0&&sl<total&&sl>=st&&sl<st+sp;
+  e.classList.toggle("now",!!on);e.classList.toggle("strong",!!(on&&day===todayIdx));
+ });
+}
+
+/* 面板定位 / 拖动 */
+function positionPanel(){
+ if(!selected||manualPanelPos)return;
+ var f=document.getElementById("format");
+ var el=document.querySelector('.cell[data-day="'+selected.d+'"][data-slot="'+selected.s+'"]');
+ if(!el||!f.classList.contains("open"))return;
+ var r=el.getBoundingClientRect(),w=f.offsetWidth,ht=f.offsetHeight,m=8;
+ var left=r.right+12;if(left+w>innerWidth-m)left=r.left-w-12;
+ if(left<m)left=Math.max(m,(innerWidth-w)/2);
+ var top=r.top-8;if(top+ht>innerHeight-m)top=innerHeight-ht-m;if(top<m)top=m;
+ f.style.left=left+"px";f.style.top=top+"px";
+}
+(function(){
+ var h=document.getElementById("fmtHandle"),f=document.getElementById("format");
+ h.addEventListener("mousedown",function(e){
+  if(e.target.id==="fmtClose"||e.target.id==="fmtFollow")return;
+  draggingPanel=true;manualPanelPos=true;
+  var r=f.getBoundingClientRect();plx=r.left;ply=r.top;pdx=e.clientX;pdy=e.clientY;e.preventDefault();
+ });
+ document.addEventListener("mousemove",function(e){
+  if(!draggingPanel)return;
+  f.style.left=Math.max(0,Math.min(plx+e.clientX-pdx,innerWidth-f.offsetWidth))+"px";
+  f.style.top=Math.max(0,Math.min(ply+e.clientY-pdy,innerHeight-f.offsetHeight))+"px";
+ });
+ document.addEventListener("mouseup",function(){draggingPanel=false;});
+})();
+
+function selectCell(day,slot,el){
+ if(multiMode)return;
+ selected={d:day,s:slot};
+ document.querySelectorAll(".cell.selected").forEach(function(e){e.classList.remove("selected");});
+ if(el)el.classList.add("selected");
+ var c=cellAt(state.activeWeek,day,slot)||null;if(c&&typeof c!=="object")c=null;
+ var f=document.getElementById("format");f.classList.add("open");
+ document.getElementById("fmtPos").textContent=DAYS[day]+" "+slotTime(slot);
+ document.getElementById("fmtFont").value=c&&c.font?c.font:"";
+ document.getElementById("fmtSize").value=c&&c.size?c.size:"";
+ document.getElementById("fmtColor").value=c&&c.color?c.color:state.settings.fontColor;
+ document.getElementById("fmtBg").value=c&&c.bg?c.bg:(c&&c.text?state.settings.fillBg:"#ffffff");
+ document.getElementById("fmtFrame").value=c&&c.frame?c.frame:state.settings.frameColor;
+ var spv=c&&c.span?String(c.span):"1",fmtSp=document.getElementById("fmtSpan");
+ if(!Array.prototype.some.call(fmtSp.options,function(o){return o.value===spv;}))spv="custom";
+ fmtSp.value=spv;
+ if(spv==="custom"){document.getElementById("spanCustom").value=c&&c.span?c.span:5;document.getElementById("spanCustomRow").style.display="flex";syncSpanHint();}
+ else document.getElementById("spanCustomRow").style.display="none";
+ document.getElementById("fmtBold").classList.toggle("on",!!(c&&c.bold));
+ document.getElementById("fmtItalic").classList.toggle("on",!!(c&&c.italic));
+ document.getElementById("fmtHide").classList.toggle("on",!!(c&&c.hidden));
+ /* 重复状态 */
+ var r=activeRule(day,slot),note=document.getElementById("repNote");
+ if(r){
+   document.getElementById("fmtRepeat").value=r.until?"until":"forever";
+   document.getElementById("fmtRepeatEnd").value=r.until||"";
+   document.getElementById("repUntilRow").style.display=r.until?"flex":"none";
+   note.textContent="⚠ 此格来自重复计划（"+weekLabel(r.from)+(r.until?" 至 "+weekLabel(r.until):" 起永久")+"）。修改会同步到这些周；改“持续”可重建范围。";
+   note.classList.add("show");
+ }else{
+   document.getElementById("fmtRepeat").value="once";
+   document.getElementById("repUntilRow").style.display="none";
+   note.classList.remove("show");
+ }
+ positionPanel();
+}
+function applyToSelected(fn){if(!selected)return;var c=ensureCell(selected.d,selected.s);fn(c);save();render();if(selected)selectCellKeep();}
+function selectCellKeep(){var el=document.querySelector('.cell[data-day="'+selected.d+'"][data-slot="'+selected.s+'"]');selectCell(selected.d,selected.s,el);}
+
+/* ---------- 选择（跨周） ---------- */
+function cellSelKey(d,s,wk){return (wk||state.activeWeek)+"|"+d+"-"+s;}
+function rowSelKey(s,wk){return (wk||state.activeWeek)+"|"+s;}
+function colSelKey(d,wk){return (wk||state.activeWeek)+"|"+d;}
+function isSel(d,s,wk){
+ wk=wk||state.activeWeek;
+ return !!(sel.cells[cellSelKey(d,s,wk)]||sel.rows[rowSelKey(s,wk)]||sel.cols[colSelKey(d,wk)]);
+}
+function allSelItems(){
+ var out={},total=rows();
+ Object.keys(sel.cells).forEach(function(k){var p=k.split("|"),q=p[1].split("-");out[k]={wk:p[0],d:+q[0],s:+q[1]};});
+ Object.keys(sel.rows).forEach(function(k){var p=k.split("|"),s=+p[1];for(var d=0;d<7;d++){var kk=p[0]+"|"+d+"-"+s;if(!out[kk])out[kk]={wk:p[0],d:d,s:s};}});
+ Object.keys(sel.cols).forEach(function(k){var p=k.split("|"),d=+p[1];for(var s=0;s<total;s++){var kk=p[0]+"|"+d+"-"+s;if(!out[kk])out[kk]={wk:p[0],d:d,s:s};}});
+ return Object.keys(out).map(function(k){return out[k];});
+}
+function updateSelVisual(){
+ document.querySelectorAll(".cell").forEach(function(e){e.classList.toggle("sel",isSel(+e.dataset.day,+e.dataset.slot,state.activeWeek));});
+ document.querySelectorAll(".railslot").forEach(function(e){e.classList.toggle("sel",!!sel.rows[rowSelKey(+e.dataset.slot,state.activeWeek)]);});
+ Array.prototype.slice.call(document.querySelectorAll(".hday")).forEach(function(e,i){e.classList.toggle("sel",!!sel.cols[colSelKey(i,state.activeWeek)]);});
+ updateSelCount();
+}
+function updateSelCount(){document.getElementById("selCount").textContent="已选 "+allSelItems().length+" 格";}
+function setSelCell(k,on){if(on)sel.cells[k]=true;else delete sel.cells[k];updateSelVisual();}
+function toggleSelCell(k){setSelCell(k,!sel.cells[k]);}
+function toggleSelRow(s,wk){var k=rowSelKey(s,wk);if(sel.rows[k])delete sel.rows[k];else sel.rows[k]=true;updateSelVisual();}
+function toggleSelCol(d,wk){var k=colSelKey(d,wk);if(sel.cols[k])delete sel.cols[k];else sel.cols[k]=true;updateSelVisual();}
+function clearSel(){sel={cells:{},rows:{},cols:{}};updateSelVisual();}
+function enterMulti(){if(multiMode)return;document.getElementById("btnMulti").click();}
+function restoreRow(s,wk){var w=week(wk||state.activeWeek);delete w.hiddenRows[s];save();render();}
+function restoreCol(d,wk){var w=week(wk||state.activeWeek);delete w.hiddenCols[d];save();render();}
+
+var colsEl=document.getElementById("cols");
+colsEl.addEventListener("focusin",function(e){if(multiMode)return;var el=e.target.closest(".cell");if(el)selectCell(+el.dataset.day,+el.dataset.slot,el);});
+colsEl.addEventListener("input",function(e){
+ var el=e.target.closest(".cell");if(!el||multiMode)return;
+ var c=writable(state.activeWeek,+el.dataset.day,+el.dataset.slot);c.text=el.innerText;
+ el.classList.toggle("empty",!c.text);
+ el.style.backgroundColor=c.bg||(c.text?state.settings.fillBg:"");
+ el.style.border=c.text?"2px solid "+(c.frame||state.settings.frameColor):"1px solid transparent";
+ applySearch();save();
+});
+colsEl.addEventListener("dblclick",function(e){if(multiMode)return;var el=e.target.closest(".cell");if(el)el.focus();});
+colsEl.addEventListener("pointerdown",function(e){
+ if(!multiMode)return;
+ var el=e.target.closest(".cell");if(!el)return;
+ e.preventDefault();
+ drag={start:el.dataset.key,moved:false,startOn:!!sel.cells[el.dataset.key]};
+});
+colsEl.addEventListener("pointerover",function(e){
+ if(!multiMode||!drag)return;
+ var el=e.target.closest(".cell");if(!el||el.dataset.key===drag.start)return;
+ drag.moved=true;sel.cells[el.dataset.key]=true;updateSelVisual();
+});
+document.addEventListener("pointerup",function(){
+ if(drag){
+  if(!drag.moved)toggleSelCell(drag.start);
+  else {sel.cells[drag.start]=true;updateSelVisual();}
+  drag=null;
+ }
+});
+
+/* 批量操作 */
+function batchEach(fn){allSelItems().forEach(function(it){fn(it.wk,it.d,it.s);});clearSel();save();render();}
+document.getElementById("btnMulti").onclick=function(){
+ multiMode=!multiMode;this.classList.toggle("on",multiMode);
+ document.getElementById("batchbar").classList.toggle("open",multiMode);
+ if(multiMode){document.getElementById("format").classList.remove("open");selected=null;}
+ clearSel();render();
+};
+document.getElementById("btHide").onclick=function(){
+ allSelItems().forEach(function(it){var c=writable(it.wk,it.d,it.s);c.hidden=true;});
+ /* 整行/整列选择仍用 Excel 式移除 */
+ Object.keys(sel.rows).forEach(function(k){var p=k.split("|");week(p[0]).hiddenRows[p[1]]=true;});
+ Object.keys(sel.cols).forEach(function(k){var p=k.split("|");week(p[0]).hiddenCols[p[1]]=true;});
+ clearSel();save();render();
+};
+document.getElementById("btUnhide").onclick=function(){
+ Object.keys(sel.rows).forEach(function(k){var p=k.split("|");delete week(p[0]).hiddenRows[p[1]];});
+ Object.keys(sel.cols).forEach(function(k){var p=k.split("|");delete week(p[0]).hiddenCols[p[1]];});
+ allSelItems().forEach(function(it){var c=cellAt(it.wk,it.d,it.s);if(c&&typeof c==="object"){var wc=writable(it.wk,it.d,it.s);wc.hidden=false;}});
+ clearSel();save();render();
+};
+document.getElementById("btDelete").onclick=function(){
+ if(!confirm("确定删除所选格子的内容？（含重复来源在这些周的内容）"))return;
+ batchEach(function(wk,d,s){clearAt(wk,d,s);});
+};
+function batchColor(prop,val){
+ allSelItems().forEach(function(it){var c=writable(it.wk,it.d,it.s);c[prop]=val;if(prop==="bg"&&c.hidden)c.hidden=false;});
+ updateSelVisual();save();render();
+}
+document.getElementById("btColor").oninput=function(e){batchColor("color",e.target.value);};
+document.getElementById("btBg").oninput=function(e){batchColor("bg",e.target.value);};
+document.getElementById("btFrame").oninput=function(e){batchColor("frame",e.target.value);};
+document.getElementById("btRepeatForever").onclick=function(){batchRepeat(null);};
+document.getElementById("btRepeatUntil").onclick=function(){
+ var v=prompt("重复截止到哪一周？输入该周任意日期（YYYY-MM-DD）：",keyOf(addDays(parseKey(state.activeWeek),28)));
+ if(!v)return;
+ var until=keyOf(mondayOf(new Date(v+"T00:00:00")));
+ if(weekCmp(until,state.activeWeek)<0){alert("截止周不能早于本周");return;}
+ batchRepeat(until);
+};
+document.getElementById("btAll").onclick=function(){var t=rows(),wk=state.activeWeek;for(var d=0;d<7;d++)for(var s=0;s<t;s++)sel.cells[cellSelKey(d,s,wk)]=true;updateSelVisual();};
+document.getElementById("btNone").onclick=clearSel;
+document.getElementById("btDone").onclick=function(){document.getElementById("btnMulti").click();};
+document.getElementById("btnReveal").onclick=function(){revealMode=!revealMode;this.classList.toggle("on",revealMode);document.body.classList.toggle("reveal",revealMode);};
+
+/* 批量重复（给所有选中格设置 永久/截止周；整行/整列展开为格） */
+function batchRepeat(until){
+ var all=allSelItems();
+ if(!all.length){alert("请先选择格子或整行/整列");return;}
+ /* 空白格不参与重复：否则整行/整列重复会把空格也标成橙色重复内容 */
+ var items=all.filter(function(it){return hasPlan(cellAt(it.wk,it.d,it.s));});
+ if(!items.length){alert("所选格子都是空白，没有可重复的内容");return;}
+ var touched={};
+ items.forEach(function(it){
+  var k=it.wk+"|"+it.d+"-"+it.s;if(touched[k])return;touched[k]=1;
+  setRule(it.wk,it.d,it.s,until);
+ });
+ clearSel();save();render();
+}
+/* ---------- 搜索 ---------- */
+function searchAll(q){
+ q=q.toLowerCase();var res=[],wks={};
+ wks[state.activeWeek]=1;
+ state.rules.forEach(function(r){
+  var end=r.until||keyOf(addDays(parseKey(state.activeWeek),1));
+  var max=r.until||keyOf(addDays(parseKey(state.activeWeek),365));
+  if(weekCmp(state.activeWeek,r.from)>=0)wks[state.activeWeek]=1; else wks[r.from]=1;
+  wks[max]=1;
+ });
+ Object.keys(state.weeks).forEach(function(k){wks[k]=1;});
+ Object.keys(wks).forEach(function(wk){
+  var total=rows();
+  for(var d=0;d<7;d++)for(var s=0;s<total;s++){
+   var c=cellAt(wk,d,s);if(!c||typeof c!=="object"||!c.text)continue;
+   if(c.text.toLowerCase().indexOf(q)>=0){
+     var rep=isFromRule(wk,d,s),rul=rep?ruleFor(d,s,wk):null;
+     if(rep&&wk!==rul.from)continue; /* 重复内容只收录一次，以规则起始周为代表 */
+     res.push({wk:wk,d:d,s:s,text:c.text,rep:rep,repFrom:rul?rul.from:null,repUntil:rul?rul.until:null});
+   }
+  }
+ });
+ /* 去重：同一周同格只留一条 */
+ var seen={};res=res.filter(function(r){var k=r.wk+"|"+r.d+"-"+r.s;if(seen[k])return false;seen[k]=1;return true;});
+ return res;
+}
+function isMatch(d,s,wk){
+ return searchRes.some(function(r){
+  if(r.rep)return r.d===d&&r.s===s&&weekCmp(wk,r.repFrom)>=0&&(!r.repUntil||weekCmp(wk,r.repUntil)<=0);
+  return r.wk===wk&&r.d===d&&r.s===s;
+ });
+}
+function applySearch(){
+ document.querySelectorAll(".cell.match").forEach(function(e){e.classList.remove("match");});
+ if(!searchRes.length)return;
+ document.querySelectorAll(".cell").forEach(function(e){if(isMatch(+e.dataset.day,+e.dataset.slot,state.activeWeek))e.classList.add("match");});
+}
+/* 菜单已合并到可横向滚动的一行，下拉结果改用 fixed 定位避免被裁切 */
+function placeResults(){
+ var box=document.getElementById("searchResults");box.classList.add("open");
+ var r=document.getElementById("searchInput").getBoundingClientRect();
+ var w=box.offsetWidth||320;
+ box.style.left=Math.max(6,Math.min(r.left,window.innerWidth-w-6))+"px";
+ box.style.top=Math.min(r.bottom+4,window.innerHeight-40)+"px";
+}
+function renderSearchList(){
+ var box=document.getElementById("searchResults");box.innerHTML="";
+ if(!searchRes.length){box.innerHTML='<div class="sres-empty">无结果</div>';placeResults();return;}
+ var tools=document.createElement("div");tools.className="sres-tools";
+ var b1=document.createElement("button");b1.className="btn";b1.textContent="全选结果";
+ b1.onclick=function(){enterMulti();searchRes.forEach(function(r){sel.cells[cellSelKey(r.d,r.s,r.wk)]=true;});updateSelVisual();};
+ var b2=document.createElement("button");b2.className="btn";b2.textContent="清空勾选";
+ b2.onclick=function(){searchRes.forEach(function(r){delete sel.cells[cellSelKey(r.d,r.s,r.wk)];});updateSelVisual();};
+ tools.appendChild(b1);tools.appendChild(b2);box.appendChild(tools);
+ searchRes.slice(0,60).forEach(function(r,i){
+  var div=document.createElement("div");div.className="sres";
+  var pick=document.createElement("input");pick.type="checkbox";pick.className="pick";
+  pick.checked=!!sel.cells[cellSelKey(r.d,r.s,r.wk)];
+  pick.onclick=function(ev){ev.stopPropagation();enterMulti();setSelCell(cellSelKey(r.d,r.s,r.wk),pick.checked);};
+  var meta=document.createElement("span");meta.className="meta";meta.textContent=weekLabel(r.wk)+" "+DAYS[r.d]+" "+slotTime(r.s)+" ";
+  var txt=document.createElement("span");txt.className="txt";txt.textContent=r.text.replace(/\n/g," ");
+  div.appendChild(pick);div.appendChild(meta);div.appendChild(txt);
+  if(r.rep){var rp=document.createElement("span");rp.className="rep";rp.textContent="每周";div.appendChild(rp);}
+  div.onclick=function(){goResult(i);};box.appendChild(div);
+ });
+ placeResults();
+}
+function goResult(i){
+ if(!searchRes.length)return;
+ searchIdx=(i+searchRes.length)%searchRes.length;
+ var r=searchRes[searchIdx];
+ if(r.wk!==state.activeWeek){state.activeWeek=r.wk;save();}
+ if(multiMode)document.getElementById("btnMulti").click();
+ render();applySearch();
+ document.getElementById("searchCount").textContent=(searchIdx+1)+"/"+searchRes.length;
+ var el=document.querySelector('.cell[data-day="'+r.d+'"][data-slot="'+r.s+'"]');
+ if(el){selectCell(r.d,r.s,el);el.scrollIntoView({block:"center",behavior:"smooth"});}
+}
+document.getElementById("searchInput").addEventListener("input",function(e){
+ var q=e.target.value.trim();
+ searchRes=q?searchAll(q):[];searchIdx=0;
+ document.getElementById("searchCount").textContent=searchRes.length?("1/"+searchRes.length):"";
+ /* 搜索后自动多选所有结果，便于直接批量修改 */
+ if(searchRes.length&&!multiMode)document.getElementById("btnMulti").click();
+ if(searchRes.length){
+   searchRes.forEach(function(r){sel.cells[cellSelKey(r.d,r.s,r.wk)]=true;});
+   updateSelVisual();
+ }
+ applySearch();renderSearchList();
+});
+document.getElementById("searchInput").addEventListener("keydown",function(e){
+ if(e.key==="Enter"){e.preventDefault();goResult(searchIdx+1);}
+ if(e.key==="Escape"){document.getElementById("searchResults").classList.remove("open");this.blur();}
+});
+document.getElementById("searchPrev").onclick=function(){goResult(searchIdx-1);};
+document.getElementById("searchNext").onclick=function(){goResult(searchIdx+1);};
+document.addEventListener("click",function(e){if(!e.target.closest(".searchbox"))document.getElementById("searchResults").classList.remove("open");});
+var menuRow=document.getElementById("menuRow");
+if(menuRow)menuRow.addEventListener("scroll",function(){document.getElementById("searchResults").classList.remove("open");});
+window.addEventListener("resize",function(){document.getElementById("searchResults").classList.remove("open");});
+
+/* 格式面板控件 */
+document.getElementById("fmtClose").onclick=function(){document.getElementById("format").classList.remove("open");selected=null;document.querySelectorAll(".cell.selected").forEach(function(e){e.classList.remove("selected");});};
+document.getElementById("fmtFollow").onclick=function(){manualPanelPos=false;positionPanel();};
+document.getElementById("fmtFont").onchange=function(e){applyToSelected(function(c){c.font=e.target.value;});};
+document.getElementById("fmtSize").onchange=function(e){applyToSelected(function(c){c.size=e.target.value?+e.target.value:0;});};
+document.getElementById("fmtSpan").onchange=function(e){
+ if(e.target.value==="custom"){
+   document.getElementById("spanCustomRow").style.display="flex";
+   syncSpanHint();
+   return;
+ }
+ document.getElementById("spanCustomRow").style.display="none";
+ applyToSelected(function(c){c.span=+e.target.value;});
+};
+function syncSpanHint(){
+ var n=+document.getElementById("spanCustom").value||1;
+ document.getElementById("spanCustomHint").textContent="= "+(n*0.5)+" 小时";
+}
+document.getElementById("spanCustom").addEventListener("input",syncSpanHint);
+document.getElementById("spanCustom").addEventListener("change",function(){
+ var n=Math.max(1,Math.min(rows(),+this.value||1));this.value=n;
+ applyToSelected(function(c){c.span=n;});
+});
+document.getElementById("fmtBold").onclick=function(){applyToSelected(function(c){c.bold=!c.bold;});};
+document.getElementById("fmtItalic").onclick=function(){applyToSelected(function(c){c.italic=!c.italic;});};
+document.getElementById("fmtHide").onclick=function(){applyToSelected(function(c){c.hidden=!c.hidden;});};
+document.getElementById("fmtDelete").onclick=function(){applyToSelected(function(c){c.text="";c.hidden=false;});};
+function applyLive(prop,val){
+ if(!selected)return;var c=ensureCell(selected.d,selected.s);c[prop]=val;save();
+ var el=document.querySelector('.cell[data-day="'+selected.d+'"][data-slot="'+selected.s+'"]');if(!el)return;
+ if(prop==="color")el.style.color=val;
+ if(prop==="bg"){el.style.backgroundColor=val;el.classList.remove("hide");}
+ if(prop==="frame"){if(c.text&&!c.hidden)el.style.border="2px solid "+val;}
+}
+document.getElementById("fmtColor").oninput=function(e){applyLive("color",e.target.value);};
+document.getElementById("fmtBg").oninput=function(e){applyLive("bg",e.target.value);};
+document.getElementById("fmtFrame").oninput=function(e){applyLive("frame",e.target.value);};
+document.getElementById("fmtCopy").onclick=function(){if(!selected)return;var c=cellAt(state.activeWeek,selected.d,selected.s);if(c&&typeof c==="object")copiedFmt=JSON.parse(JSON.stringify(c));};
+document.getElementById("fmtPaste").onclick=function(){if(!selected||!copiedFmt)return;applyToSelected(function(c){["font","size","color","bg","frame","bold","italic","span"].forEach(function(k){c[k]=copiedFmt[k];});});};
+(function(){
+ [["fmtColorSw",FG_SW,"fmtColor","color"],["fmtBgSw",BG_SW,"fmtBg","bg"],["fmtFrameSw",FR_SW,"fmtFrame","frame"]].forEach(function(t){
+  var box=document.getElementById(t[0]);
+  t[1].forEach(function(col){var s=document.createElement("div");s.className="sw";s.style.background=col;s.onclick=function(){var inp=document.getElementById(t[2]);inp.value=col;inp.oninput({target:{value:col}});};box.appendChild(s);});
+ });
+})();
+/* 重复控件 */
+document.getElementById("fmtRepeat").onchange=function(e){
+ if(!selected)return;
+ var v=e.target.value;
+ if(v==="once"){
+   removeRule(state.activeWeek,selected.d,selected.s);
+   delete state.overrides[ovKey(state.activeWeek,selected.d,selected.s)];
+   save();render();selectCellKeep();
+ }else if(v==="forever"){
+   setRule(state.activeWeek,selected.d,selected.s,null);
+   save();render();selectCellKeep();
+ }else{
+   document.getElementById("repUntilRow").style.display="flex";
+   var cur=document.getElementById("fmtRepeatEnd").value;
+   if(!cur)document.getElementById("fmtRepeatEnd").value=keyOf(addDays(parseKey(state.activeWeek),28));
+ }
+};
+function applyRepeatUntil(){
+ if(!selected)return;
+ var v=document.getElementById("fmtRepeatEnd").value;if(!v){alert("请选择截止日期");return;}
+ var until=keyOf(mondayOf(new Date(v+"T00:00:00")));
+ if(weekCmp(until,state.activeWeek)<0){alert("截止周不能早于本周");return;}
+ setRule(state.activeWeek,selected.d,selected.s,until);
+ save();render();selectCellKeep();
+}
+document.getElementById("fmtRepeatApply").onclick=applyRepeatUntil;
+document.getElementById("fmtRepeatEnd").onchange=applyRepeatUntil;
+
+/* 周导航 / 设置 / 其他 */
+document.getElementById("btnPrev").onclick=function(){state.activeWeek=keyOf(addDays(parseKey(state.activeWeek),-7));save();render();};
+document.getElementById("btnNext").onclick=function(){state.activeWeek=keyOf(addDays(parseKey(state.activeWeek),7));save();render();};
+document.getElementById("btnToday").onclick=function(){state.activeWeek=keyOf(mondayOf(new Date()));save();render();};
+function renameWeek(){var w=week(),v=prompt("本周名称：",w.title||"");if(v!==null){w.title=v.trim();save();render();}}
+var setPanel=document.getElementById("settings");
+document.getElementById("btnSettings").onclick=function(){setPanel.classList.toggle("open");syncTopbar();};
+document.getElementById("btnResetSize").onclick=resetSizes;
+document.getElementById("btnResetSettings").onclick=function(){
+ if(!confirm("恢复所有默认设置？计划内容、备注和行列尺寸不会删除。"))return;
+ state.settings=defaultState().settings;
+ syncSettings();save();render();syncTopbar();
+};
+(function(){
+ var sm=document.getElementById("summary"),hd=document.getElementById("summaryHead"),tg=document.getElementById("summaryToggle");
+ function toggle(){sm.classList.toggle("collapsed");tg.textContent=sm.classList.contains("collapsed")?"▸":"▾";}
+ hd.onclick=toggle;
+ document.getElementById("summaryToggle").onclick=function(ev){ev.stopPropagation();toggle();};
+})();
+function onSettingChange(){
+ var s=state.settings;
+ s.startHour=+document.getElementById("setStart").value;s.endHour=+document.getElementById("setEnd").value;
+ if(s.endHour<=s.startHour)s.endHour=s.startHour+1;
+ s.cellH=+document.getElementById("setCellH").value;s.font=document.getElementById("setFont").value;
+ s.fillBg=document.getElementById("setFillBg").value;s.fontColor=document.getElementById("setFontColor").value;s.frameColor=document.getElementById("setFrameColor").value;
+ s.showMarks=document.getElementById("setMarks").checked;s.todayHi=document.getElementById("setTodayHi").checked;
+ document.getElementById("cellHVal").textContent=s.cellH;save();render();
+}
+["setStart","setEnd","setCellH","setFont","setFillBg","setFontColor","setFrameColor","setMarks","setTodayHi"].forEach(function(id){document.getElementById(id).addEventListener("change",onSettingChange);});
+document.getElementById("setCellH").addEventListener("input",function(){document.getElementById("cellHVal").textContent=this.value;});
+document.getElementById("btnShowAll").onclick=function(){
+ var w=week();w.hiddenRows={};w.hiddenCols={};
+ Object.keys(w.cells).forEach(function(k){w.cells[k].hidden=false;});
+ Object.keys(state.overrides).forEach(function(k){var v=state.overrides[k];if(v&&typeof v==="object")v.hidden=false;});
+ save();render();
+};
+document.getElementById("btnClear").onclick=function(){if(confirm("确定清空本周所有内容（含隐藏标记与备注）？重复计划不受影响。")){state.weeks[state.activeWeek]={title:"",cells:{},hiddenRows:{},hiddenCols:{},notes:{}};Object.keys(state.overrides).forEach(function(k){if(k.indexOf(state.activeWeek+"|")===0)delete state.overrides[k];});save();render();}};
+document.getElementById("btnExport").onclick=function(){
+ var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download="weekly-planner-"+state.activeWeek+".json";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+};
+document.getElementById("btnImport").onclick=function(){document.getElementById("fileInput").click();};
+document.getElementById("fileInput").onchange=function(e){
+ var f=e.target.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){try{var s=JSON.parse(r.result);if(s&&s.weeks){state=normalize(s);save();initSelects();syncSettings();render();alert("导入成功");}else alert("格式不正确");}catch(err){alert("导入失败："+err.message);}};
+ r.readAsText(f);e.target.value="";
+};
+function syncSettings(){
+ var s=state.settings;
+ document.getElementById("setStart").value=s.startHour;document.getElementById("setEnd").value=s.endHour;
+ document.getElementById("setCellH").value=s.cellH;document.getElementById("setFont").value=s.font;
+ document.getElementById("setFillBg").value=s.fillBg;document.getElementById("setFontColor").value=s.fontColor;document.getElementById("setFrameColor").value=s.frameColor;
+ document.getElementById("setMarks").checked=s.showMarks;document.getElementById("setTodayHi").checked=s.todayHi;
+ document.getElementById("cellHVal").textContent=s.cellH;
+}
+document.getElementById("btnPrint").onclick=function(){window.print();};
+var mask=document.getElementById("mask");
+document.getElementById("btnHelp").onclick=function(){mask.classList.add("open");};
+document.getElementById("helpClose").onclick=function(){mask.classList.remove("open");};
+mask.onclick=function(e){if(e.target===mask)mask.classList.remove("open");};
+
+/* 暴露只读测试钩子 */
+window.__wp={get state(){return state;},setRule:setRule,cellAt:cellAt,hasPlan:hasPlan,allSelItems:allSelItems,batchRepeat:batchRepeat,render:render,goResult:goResult,updateSummary:updateSummary,resetSizes:resetSizes};
+
+/* 启动：同步读取、立即渲染 */
+initSelects();syncSettings();render();
+setInterval(updateNow,30000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)updateNow();});
+window.addEventListener("resize",function(){if(selected&&!multiMode)positionPanel();syncTopbar();});
+if("serviceWorker" in navigator&&location.protocol!=="file:")window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});
+})();
+</script>
+</body>
+</html>
