@@ -1,0 +1,11 @@
+{
+  "name": "周计划时间表",
+  "short_name": "周计划",
+  "description": "一周七天、半小时格的可编辑时间表，数据本地保存，支持离线使用。",
+  "start_url": "./weekly-planner.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef2f7",
+  "theme_color": "#2563eb",
+  "lang": "zh-CN"
+}
