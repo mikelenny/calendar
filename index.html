@@ -11,7 +11,7 @@
   :root{
     --paper:#ffffff;--ink:#000000;--muted:#8b96a5;--line:#d7dee8;--line-strong:#aebacb;
     --accent:#2563eb;--accent-soft:#eaf1ff;--danger:#ef4444;--danger-soft:#fff1f1;
-    --today-head:#ffe9b0;--mark-w:22px;--rail-w:116px;--rail-w-day:164px;--cell-h:34px;--cell-font:13px;--topbar-h:120px;
+    --today-head:#ffe9b0;--mark-w:22px;--rail-w:116px;--rail-w-day:76px;--cell-h:34px;--cell-font:13px;--topbar-h:120px;
     --shadow:0 6px 24px rgba(31,41,55,.10);
   }
   *{box-sizing:border-box;}
@@ -94,11 +94,11 @@
   .hday.today{background:var(--today-head);}
   .hday.today .d1{color:#b45309;}
   /* 日视图表头：左=当日历史事件，中=星期日期，右=昨天到今天要闻 */
-  .hday.hday-full{padding:5px 8px;text-align:left;}
+  .hday.hday-full{padding:3px 8px;text-align:left;}
   .hday-full .hzone{flex:1 1 0;min-width:0;font-size:10px;line-height:1.3;color:#475569;}
   .hday-full .hzone.hr{text-align:right;}
   /* 事件/要闻各占一行，整区一个链接；超长内容在行内滚动，靠日期一侧截断 */
-  .hday-full .zticker{position:relative;display:block;width:100%;height:14px;overflow:hidden;white-space:nowrap;text-decoration:none;color:#b45309;}
+  .hday-full .zticker{position:relative;display:block;width:100%;height:14px;line-height:14px;overflow:hidden;white-space:nowrap;text-decoration:none;color:#b45309;}
   .hday-full .hzone.hr .zticker{color:#0f766e;text-align:right;}
   .hday-full .ztrack{display:inline-flex;white-space:nowrap;will-change:transform;}
   .hday-full .ztrack.roll{animation-name:zroll;animation-timing-function:linear;animation-iteration-count:infinite;}
@@ -109,9 +109,9 @@
   .hday.today .zticker.clip::after{background:var(--today-head);}
   .hday.sel .zticker.clip::after{background:#dbeafe;}
   .hday-full .zticker:hover{text-decoration:underline;}
-  .hday-full .hmid{flex:0 0 auto;padding:0 8px;text-align:center;white-space:nowrap;}
+  .hday-full .hmid{flex:0 0 auto;padding:0 8px;text-align:center;white-space:nowrap;line-height:14px;}
   .hday-full .hmid .d1{font-size:13px;}
-  .hday-full .hmid .d2{display:block;font-size:10px;color:var(--muted);}
+  .hday-full .hmid .d2{display:inline;margin-left:3px;font-size:10px;color:var(--muted);}
   .hday-full .hzone-row{display:flex;align-items:center;gap:6px;width:100%;}
   .hday.sel{background:#dbeafe !important;box-shadow:inset 0 0 0 2px var(--accent);}
   .colmark{display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);background:#fff7e6;cursor:pointer;user-select:none;}
@@ -269,22 +269,22 @@
     .sresults{width:min(94vw,360px);}
     .sheet-wrap{padding:6px;max-height:calc(100vh - var(--topbar-h) - 6px);}
     .sheet{min-width:0;border-radius:8px;}
-    :root{--rail-w:40px;--rail-w-day:132px;--mark-w:20px;--cell-h:32px;--cell-font:11px;}
+    :root{--rail-w:40px;--rail-w-day:70px;--mark-w:20px;--cell-h:32px;--cell-font:11px;}
     .head{grid-template-columns:var(--rail-w) repeat(7,minmax(0,1fr));}
     .cols{grid-template-columns:var(--rail-w) repeat(7,minmax(0,1fr));}
     .hday{padding:5px 1px;}
     .hday .d1{font-size:11px;}
     .hday .d2{display:block;margin:0;font-size:9px;}
     /* 手机日视图表头：事件/要闻各一行滚动，中间日期压成一行 */
-    .hday.hday-full{padding:4px 4px;}
+    .hday.hday-full{padding:2px 4px;}
     .hday-full .hzone{font-size:9px;}
     .hday-full .hzone-row{gap:4px;}
-    .hday-full .zticker{height:12px;}
-    .hday-full .hmid{padding:0 5px;}
+    .hday-full .zticker{height:12px;line-height:12px;}
+    .hday-full .hmid{padding:0 4px;line-height:12px;}
     .hday-full .hmid .d1{font-size:11px;}
     .hday-full .hmid .d2{font-size:8px;}
-    /* 日视图备注列在手机上单列显示，字号放大到与正文一致 */
-    .view-day .railnote{left:25px;font-size:12px;line-height:1.3;}
+    /* 日视图备注列：手机约 2-4 个字宽，与正文同字号 */
+    .view-day .railnote{left:25px;font-size:11px;line-height:1.3;}
     .cal-wk{font-size:9px;letter-spacing:0;}
     .colmark span,.colmarkcol span{font-size:8px;}
     .cell{padding:2px 2px;line-height:1.25;}
@@ -319,6 +319,8 @@
   <div class="row1" id="menuRow">
     <div class="clock" id="clock" title="点击回到今天并打开日历"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span id="clockText">现在 --:--</span></div>
     <button class="btn" id="btnSummary" title="展开/折叠本周计划汇总">本周汇总</button>
+    <button class="btn" id="btnView" title="周/日视图切换：显示当前视图，点击切换">周视图</button>
+    <select id="dayPick" class="btn" title="选择星期" style="display:none;"></select>
     <div class="searchbox">
       <input type="text" id="searchInput" placeholder="搜索计划（所有周）" autocomplete="off">
       <button class="btn icon navprev" id="searchPrev" title="上一个">‹</button>
@@ -326,8 +328,6 @@
       <span class="scount" id="searchCount"></span>
       <div class="sresults" id="searchResults"></div>
     </div>
-    <button class="btn" id="btnView" title="周/日视图切换：显示当前视图，点击切换">周视图</button>
-    <select id="dayPick" class="btn" title="选择星期" style="display:none;"></select>
     <div class="spacer"></div>
     <button class="btn" id="btnMulti">批量选择</button>
     <button class="btn" id="btnReveal">显示隐藏格</button>
@@ -450,7 +450,7 @@
       <li><b>跨行时长</b>：跨行下拉的时长标注随单元格精度自动变化（如 30 分钟精度下 5 格 = 2.5 小时），选“自定义…”可填任意格数。</li>
       <li><b>周/日视图</b>：按钮显示当前视图（周视图 / 日视图），点击切换；日视图时用旁边下拉选星期。点左上角“现在时间”可一键回到今天（日视图回当日、周视图回本周），并同时打开日历。</li>
       <li><b>日历</b>：点左上角时间按钮弹出当月日历（手机端接近全屏）。橘色=今天，淡黄=周一至周五，半黄半绿=周六，浅绿=周日与法定节假日。每格第一行是节日 / 节气 / 纪念日，第二行是“历史上的今天”关键词，点文字在新标签页打开；点日期跳到当日视图，‹ › 翻月，“今天”一键回到今天。最左一列“第一周…第六周”按钮：点一下直接进入该周的周视图。</li>
-      <li><b>日视图表头</b>：星期左边是当天历史事件、右边是昨天到今天的重要新闻（偏科技/文化/时政/教育，已过滤娱乐与游戏），各占一行并用“；”连接；太长时整行滚动，靠日期一侧截断。整区只有一个链接：左边进百度“历史上的今天”，右边进百度新闻当日要闻，新标签页打开。“要闻”联网时自动获取并缓存，离线也能看上次结果。日视图只有一列，备注列会单独加宽（手机更明显）。</li>
+      <li><b>日视图表头</b>：整块只有一行高——星期和日期并排居中，左边是当天历史事件、右边是昨天到今天的重要新闻（偏科技/文化/时政/教育，已过滤娱乐与游戏），各用“；”连成一行；太长时整行滚动并截断。整区只有一个链接：左边进百度“历史上的今天”，右边进百度新闻聚合首页，新标签页打开。“要闻”联网时自动获取并缓存，离线也能看上次结果。日视图的备注列约 2–4 个字宽，不占太多屏幕。</li>
       <li><b>精度切换</b>：设置里改单元格精度（5/10/15/30 分钟或 1 小时）时，已有计划按实际起止时间重新落格，时长不变；若多条计划挤进同一格，会在格内上下叠加（半格 / 1/4 格），格子太矮时自动改成一行的“语文 / 数学”，点其中一段可单独编辑。每段都记住真实起止时间，切回细精度会自动拆回原来的格子，备注同样拆回原行。</li>
       <li><b>汇总</b>：只有点顶部“本周汇总”才在按钮下方弹出，再点或点关闭收起；先按内容累计时长（如“语文 8.5 小时”），再按星期列出明细。累计按“全字段”精确归类：“语文”和“语文考试”各自独立，互不合并。</li>
       <li><b>手机/离线</b>：7 列自适应铺满、表头滚动时吸顶固定、顶部按钮可左右滑动；数据本地保存打开即读，页面由缓存秒开。</li>
@@ -1593,9 +1593,9 @@ function fillNewsZone(el,dt){
  (newsFor(tk)||[]).forEach(function(x){if(items.length<2)items.push(x);});
  (newsFor(yk)||[]).forEach(function(x){if(items.length<3)items.push(x);});
  var txt=items.join("；")||"要闻待联网更新";
- /* 整区一个链接：直接进百度新闻的当日要闻搜索 */
- var href="https://www.baidu.com/s?tn=news&wd="+encodeURIComponent(m+"月"+d+"日 要闻");
- makeTicker(el,"hr",txt,href,"百度新闻 · "+m+"月"+d+"日要闻（新标签页打开）");
+ /* 整区一个链接：进百度新闻聚合首页（多来源聚合，新标签页打开） */
+ var href="https://news.baidu.com/";
+ makeTicker(el,"hr",txt,href,"百度新闻 · 聚合要闻（新标签页打开）");
  ensureNews([tk,yk],el,dt);
 }
 function ensureNews(dates,el,dt){
