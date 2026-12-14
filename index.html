@@ -27,7 +27,10 @@
   .row1::-webkit-scrollbar{display:none;}
   .row1>*{flex-shrink:0;}
   .spacer{flex:1;min-width:4px;}
-  .clock{font-variant-numeric:tabular-nums;background:#fff4f4;color:#b91c1c;border:1px solid #fecaca;padding:4px 9px;border-radius:8px;font-weight:600;white-space:nowrap;font-size:12px;}
+  .clock{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;background:#fff4f4;color:#b91c1c;border:1px solid #fecaca;padding:4px 9px;border-radius:8px;font-weight:600;white-space:nowrap;font-size:12px;cursor:pointer;user-select:none;}
+  .clock svg{flex-shrink:0;opacity:.8;}
+  .clock:hover{border-color:var(--danger);background:var(--danger-soft);}
+  .clock.on{border-color:var(--danger);background:var(--danger-soft);}
   .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;transition:.15s;white-space:nowrap;font-size:13px;}
   .btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
   .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
@@ -35,13 +38,14 @@
   .btn.icon{padding:5px 8px;}
   .btn.on{background:var(--accent);color:#fff;border-color:var(--accent);}
   .row2{margin-top:8px;gap:8px;}
-  .week-nav{display:flex;align-items:center;gap:4px;}
-  .week-label{font-weight:600;min-width:132px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px;}
   .hint{color:var(--muted);font-size:11px;}
 
   /* 搜索 */
-  .searchbox{position:relative;display:flex;align-items:center;gap:4px;}
+  .searchbox{position:relative;display:flex;align-items:center;gap:2px;}
   .searchbox input[type=text]{border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:180px;background:#fff;font-size:13px;}
+  .searchbox .navprev{border-top-right-radius:0;border-bottom-right-radius:0;margin-left:0;}
+  .searchbox .navnext{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px;}
+  .searchbox .scount{margin-left:3px;}
   .searchbox input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}
   .scount{font-size:11px;color:var(--muted);min-width:34px;text-align:center;white-space:nowrap;}
   .sresults{display:none;position:fixed;top:0;left:0;width:320px;max-height:340px;overflow:auto;background:#fff;border:1px solid var(--line-strong);border-radius:10px;box-shadow:var(--shadow);z-index:60;}
@@ -87,6 +91,18 @@
   .hday .d2{font-size:10px;color:var(--muted);margin-left:3px;}
   .hday.today{background:var(--today-head);}
   .hday.today .d1{color:#b45309;}
+  /* 日视图表头：左=当日历史事件，中=星期日期，右=昨天到今天要闻 */
+  .hday.hday-full{padding:5px 8px;text-align:left;}
+  .hday-full .hzone{flex:1 1 0;min-width:0;font-size:10px;line-height:1.3;color:#475569;}
+  .hday-full .hzone.hr{text-align:right;}
+  .hday-full .hzone a{display:block;color:#b45309;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .hday-full .hzone.hr a{color:#0f766e;}
+  .hday-full .hzone a:hover{text-decoration:underline;}
+  .hday-full .hzone .zlabel{display:block;font-size:9px;color:var(--muted);font-weight:700;letter-spacing:.5px;margin-bottom:1px;}
+  .hday-full .hmid{flex:0 0 auto;padding:0 8px;text-align:center;white-space:nowrap;}
+  .hday-full .hmid .d1{font-size:13px;}
+  .hday-full .hmid .d2{display:block;font-size:10px;color:var(--muted);}
+  .hday-full .hzone-row{display:flex;align-items:flex-start;gap:6px;width:100%;}
   .hday.sel{background:#dbeafe !important;box-shadow:inset 0 0 0 2px var(--accent);}
   .colmark{display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);background:#fff7e6;cursor:pointer;user-select:none;}
   .colmark span{writing-mode:vertical-rl;font-size:9px;color:#b45309;letter-spacing:1px;}
@@ -100,11 +116,16 @@
   .railslot.hidden{background:#fff7e6;color:#b45309;display:flex;align-items:center;justify-content:center;border-bottom:1px dashed #f0c987;}
   .railslot.sel{background:#dbeafe;box-shadow:inset 0 0 0 2px var(--accent);z-index:3;}
   /* 备注列：左侧选行手柄 + 可编辑备注 + 行高拖拽手柄 */
-  .rowpick{position:absolute;left:0;top:0;bottom:0;width:16px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#94a3b8;border-right:1px dashed var(--line);user-select:none;cursor:pointer;z-index:2;}
-  .rowpick.hour{color:#64748b;font-weight:700;}
-  .rowpick.half{color:#cbd5e1;font-size:8px;}
+  /* 列内时间标记：整点小时粗体偏大，分钟细体偏小 */
+  .marks{position:absolute;left:0;top:0;width:var(--mark-w);border-right:1px dashed var(--line);pointer-events:none;}
+  .mark{position:absolute;left:1px;font-variant-numeric:tabular-nums;user-select:none;pointer-events:none;line-height:1;}
+  .mark.hour{font-weight:800;font-size:12px;color:#475569;}
+  .mark.half{font-weight:400;font-size:9px;color:#94a3b8;}
+  .rowpick{position:absolute;left:0;top:0;bottom:0;width:22px;display:flex;align-items:flex-start;justify-content:center;padding-top:1px;font-size:12px;border-right:1px dashed var(--line);user-select:none;cursor:pointer;z-index:2;}
+  .rowpick.hour{color:#475569;font-weight:800;font-size:12px;}
+  .rowpick.half{color:#94a3b8;font-weight:400;font-size:9px;}
   .rowpick:hover{color:var(--accent);background:rgba(37,99,235,.08);}
-  .railnote{position:absolute;left:18px;right:2px;top:1px;bottom:1px;padding:1px 3px;font-size:var(--cell-font);line-height:1.25;color:var(--ink);overflow:hidden;white-space:pre-wrap;word-break:break-word;outline:none;user-select:text;}
+  .railnote{position:absolute;left:24px;right:2px;top:1px;bottom:1px;padding:1px 3px;font-size:var(--cell-font);line-height:1.25;color:var(--ink);overflow:hidden;white-space:pre-wrap;word-break:break-word;outline:none;user-select:text;}
   .railnote:empty::before{content:"";}
   .railnote:hover:empty::before{content:"点此写备注";color:#cbd5e1;}
   .rowresize{position:absolute;left:0;right:0;bottom:-4px;height:9px;cursor:row-resize;z-index:16;}
@@ -116,10 +137,7 @@
   .colmarkcol span{position:absolute;top:8px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-size:9px;color:#b45309;}
   .cells{position:absolute;inset:0 0 0 var(--mark-w);}
   .hline{position:absolute;left:0;right:0;height:1px;background:var(--line);pointer-events:none;}
-  .marks{position:absolute;left:0;top:0;width:var(--mark-w);border-right:1px dashed var(--line);}
-  .mark{position:absolute;left:0;font-variant-numeric:tabular-nums;user-select:none;pointer-events:none;line-height:1;}
-  .mark.hour{font-weight:700;font-size:11px;color:#475569;}
-  .mark.half{font-size:10px;color:#64748b;font-weight:600;}
+  .dayoff{display:none !important;}
 
   .cell{position:absolute;left:1px;right:1px;padding:3px 4px;border:1px solid transparent;border-radius:3px;background:#fff;color:var(--ink);white-space:pre-wrap;word-break:break-word;overflow:hidden;outline:none;font-size:var(--cell-font);transition:box-shadow .12s;}
   .cell:hover{box-shadow:inset 0 0 0 1px rgba(37,99,235,.45);}
@@ -127,6 +145,14 @@
   .cell.sel{box-shadow:inset 0 0 0 2px var(--accent);background:#dbeafe !important;z-index:5;}
   .cell.match{box-shadow:inset 0 0 0 2px #f59e0b;z-index:4;}
   .cell.empty{color:transparent;}
+  /* 精度变粗后同一格内叠加多条计划：按时间比例上下分块显示（半格 / 1/4 格） */
+  .cell.has-parts{padding:0;overflow:hidden;}
+  .cell.has-parts .cpart{position:absolute;left:0;right:0;padding:1px 3px;overflow:hidden;white-space:pre-wrap;word-break:break-word;outline:none;box-sizing:border-box;line-height:1.2;font-size:var(--cell-font);border-bottom:1px dashed rgba(15,23,42,.22);}
+  .cell.has-parts .cpart:last-child{border-bottom:none;}
+  /* 分块高度太小写不下字时改为行内显示：语文/数学，点其中一段即可单独编辑 */
+  .cell.has-parts.flow{padding:1px 3px;line-height:1.25;color:var(--ink);}
+  .cell.has-parts.flow .cpart{position:static;display:inline;padding:0;border:none;height:auto;white-space:pre-wrap;border-bottom:1px dotted rgba(15,23,42,.35);}
+  .cell.has-parts.flow .csep{color:var(--muted);padding:0 1px;}
   .cell.hide{color:transparent !important;border-color:#e2e8f0 !important;}
   .cell.hide::after{content:"+";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--accent);opacity:0;font-size:14px;font-weight:700;}
   .cell.hide:hover::after{opacity:.9;}
@@ -139,8 +165,8 @@
   .rowmark{position:absolute;left:0;right:0;background:#fff7e6;border-top:1px dashed #f0c987;border-bottom:1px dashed #f0c987;z-index:8;display:flex;align-items:center;justify-content:center;font-size:10px;color:#b45309;cursor:pointer;user-select:none;}
   .rowmark:hover{background:#ffefc4;}
   .nowline{position:absolute;left:0;right:0;height:2px;background:var(--danger);z-index:20;pointer-events:none;box-shadow:0 1px 3px rgba(239,68,68,.35);}
-  .nowline::before{content:"";position:absolute;left:calc(var(--rail-w) - 3px);top:-4px;width:10px;height:10px;border-radius:50%;background:var(--danger);}
-  .nowline .t{position:absolute;left:calc(var(--rail-w) + 8px);top:-9px;background:var(--danger);color:#fff;font-size:10px;padding:1px 5px;border-radius:9px;font-variant-numeric:tabular-nums;}
+  .nowline::before{content:"";position:absolute;left:3px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--danger);}
+  .nowline .t{position:absolute;left:16px;top:-9px;background:var(--danger);color:#fff;font-size:10px;padding:1px 5px;border-radius:9px;font-variant-numeric:tabular-nums;}
 
   /* 格式面板 */
   .format{position:fixed;left:0;top:0;width:258px;z-index:40;background:#fff;border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow);padding:12px;display:none;}
@@ -163,13 +189,13 @@
   .sep{height:1px;background:var(--line);margin:10px 0;}
 
   /* 汇总面板（右上角） */
-  .summary{position:fixed;right:12px;top:calc(var(--topbar-h) + 10px);z-index:29;width:250px;max-height:70vh;background:#fff;border:1px solid var(--line-strong);border-radius:11px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;}
+  .summary{display:none;position:fixed;left:0;top:0;z-index:58;width:320px;max-height:70vh;background:#fff;border:1px solid var(--line-strong);border-radius:11px;box-shadow:var(--shadow);flex-direction:column;overflow:hidden;}
+  .summary.open{display:flex;}
   .summary-head{display:flex;align-items:center;gap:6px;padding:7px 10px;background:#fbfcfe;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;}
   .summary-head b{font-size:12px;flex:1;}
   .summary-head .badge{font-size:10px;color:var(--accent);background:var(--accent-soft);border-radius:9px;padding:1px 7px;}
   .summary-head .fmini{font-size:13px;}
   .summary-body{overflow:auto;padding:6px 10px 10px;}
-  .summary.collapsed .summary-body{display:none;}
   .summary-group{font-size:11px;font-weight:700;color:var(--accent);margin:8px 0 3px;border-bottom:1px solid var(--line);padding-bottom:2px;}
   .summary-group:first-child{margin-top:2px;}
   .summary-item{font-size:11px;color:#334155;display:flex;gap:6px;padding:2px 0;line-height:1.35;}
@@ -178,6 +204,37 @@
   .summary-tally .summary-item .tm{color:#334155;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:normal;}
   .summary-tally .summary-item .tx{color:var(--accent);font-weight:700;flex-shrink:0;text-align:right;font-variant-numeric:tabular-nums;}
   .summary-empty{font-size:11px;color:var(--muted);padding:8px 0;text-align:center;}
+
+  /* 日历下拉 */
+  .calpanel{display:none;position:fixed;left:0;top:0;z-index:59;box-sizing:border-box;width:min(480px,calc(100vw - 12px));background:#fff;border:1px solid var(--line-strong);border-radius:11px;box-shadow:var(--shadow);padding:10px;}
+  .calpanel.open{display:block;}
+  .cal-head{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+  .cal-head b{flex:1;text-align:center;font-size:14px;font-variant-numeric:tabular-nums;}
+  .cal-head .btn{padding:3px 8px;font-size:12px;}
+  .cal-grid{display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr));gap:3px;}
+  .cal-wd{text-align:center;font-size:10px;color:var(--muted);padding:3px 0;}
+  .cal-wd.we{color:#b45309;}
+  .cal-wkh{font-weight:700;letter-spacing:1px;}
+  /* 每周一列的「第N周」按钮：点一下直接进入该周的周视图 */
+  .cal-wk{display:flex;align-items:center;justify-content:center;border:1px solid #f0c987;background:#fff7e6;border-radius:6px;color:#b45309;font-size:10px;cursor:pointer;user-select:none;writing-mode:vertical-rl;letter-spacing:1px;padding:1px 0;}
+  .cal-wk:hover{background:#ffefc4;}
+  .cal-wk.on{background:#ffe9b0;box-shadow:inset 0 0 0 2px #f59e0b;color:#92400e;}
+  .cal-cell{position:relative;min-height:58px;border:1px solid var(--line);border-radius:6px;padding:2px 2px 20px;text-align:center;cursor:pointer;overflow:hidden;background:#fff;}
+  .cal-cell:hover{box-shadow:inset 0 0 0 2px var(--accent);}
+  .cal-cell.blank{border-color:transparent;background:transparent;cursor:default;}
+  .cal-cell .cd{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;}
+  .cal-cell .cinfo{position:absolute;left:2px;right:2px;bottom:2px;font-size:8px;line-height:1.15;text-align:left;}
+  .cal-cell .cinfo .l1,.cal-cell .cinfo .l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cal-cell .cinfo .l1{color:#b45309;font-weight:600;}
+  .cal-cell .cinfo .l2{color:#64748b;}
+  .cal-cell .cinfo a{color:inherit;text-decoration:none;pointer-events:auto;}
+  .cal-cell .cinfo a:hover{text-decoration:underline;}
+  /* 周一~周五淡黄，周六半黄半绿，周日/法定节假日浅绿，今天橘色 */
+  .cal-cell.workday{background:#fffdf0;}
+  .cal-cell.sat{background:linear-gradient(135deg,#fff7cc 0%,#fff7cc 50%,#e3f6e8 50%,#e3f6e8 100%);}
+  .cal-cell.sun,.cal-cell.holiday{background:#e3f6e8;}
+  .cal-cell.today{box-shadow:inset 0 0 0 2px #f59e0b;background:#fff0dd;}
+  .cal-cell.today .cd{color:#c2410c;font-weight:800;}
 
   /* 帮助 */
   .mask{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:50;display:none;align-items:center;justify-content:center;}
@@ -202,26 +259,41 @@
     .sresults{width:min(94vw,360px);}
     .sheet-wrap{padding:6px;max-height:calc(100vh - var(--topbar-h) - 6px);}
     .sheet{min-width:0;border-radius:8px;}
-    :root{--rail-w:22px;--mark-w:20px;--cell-h:32px;--cell-font:11px;}
+    :root{--rail-w:40px;--mark-w:20px;--cell-h:32px;--cell-font:11px;}
     .head{grid-template-columns:var(--rail-w) repeat(7,minmax(0,1fr));}
     .cols{grid-template-columns:var(--rail-w) repeat(7,minmax(0,1fr));}
     .hday{padding:5px 1px;}
     .hday .d1{font-size:11px;}
     .hday .d2{display:block;margin:0;font-size:9px;}
+    /* 手机日视图表头：事件/要闻各两行省略，中间日期压成一行 */
+    .hday.hday-full{padding:4px 6px;}
+    .hday-full .hzone{font-size:9px;line-height:1.28;}
+    .hday-full .hzone a{white-space:nowrap;}
+    .hday-full .hmid{padding:0 5px;}
+    .hday-full .hmid .d1{font-size:11px;}
+    .hday-full .hmid .d2{font-size:8px;}
+    .hday-full .hzone .zlabel{font-size:8px;}
+    .cal-wk{font-size:9px;letter-spacing:0;}
     .colmark span,.colmarkcol span{font-size:8px;}
     .cell{padding:2px 2px;line-height:1.25;}
     .mark.hour{font-size:10px;}
-    .mark.half{font-size:9px;}
+    .mark.half{font-size:8px;}
+    .rowpick.hour{font-size:10px;}
+    .rowpick.half{font-size:8px;}
+    .nowline .t{left:14px;font-size:9px;padding:0 3px;}
     .railslot{font-size:7px;}
     .rowmark{font-size:9px;}
+    .calpanel{width:calc(100vw - 12px);padding:8px;}
+    .cal-cell{min-height:56px;}
+    .cal-cell .cinfo{font-size:8px;}
     .format{width:min(258px,calc(100vw - 20px));}
     .batchbar,.settings{gap:6px;}
-    .summary{width:min(200px,calc(100vw - 24px));max-height:52vh;top:auto !important;bottom:12px;right:12px;}
+    .summary{width:min(320px,calc(100vw - 16px));max-height:60vh;}
     .frow>label{width:40px;}
   }
   @media print{
     body{background:#fff;}
-    .topbar,.format,.mask,.settings,.batchbar,.nowline .t,.rowmark{display:none !important;}
+    .topbar,.format,.mask,.settings,.batchbar,.summary,.nowline .t,.rowmark{display:none !important;}
     .sheet-wrap{padding:0;overflow:visible;max-height:none;}
     .sheet{box-shadow:none;border:none;min-width:0;}
     .head{position:static;}
@@ -233,21 +305,17 @@
 
 <div class="topbar" id="topbar">
   <div class="row1" id="menuRow">
-    <div class="clock" id="clock">现在 --:--</div>
-    <div class="week-nav">
-      <button class="btn icon" id="btnPrev" title="上一周">‹</button>
-      <div class="week-label" id="weekLabel"></div>
-      <button class="btn icon" id="btnNext" title="下一周">›</button>
-    </div>
-    <button class="btn" id="btnToday">本周</button>
+    <div class="clock" id="clock" title="点击回到今天并打开日历"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span id="clockText">现在 --:--</span></div>
     <button class="btn" id="btnSummary" title="展开/折叠本周计划汇总">本周汇总</button>
     <div class="searchbox">
       <input type="text" id="searchInput" placeholder="搜索计划（所有周）" autocomplete="off">
+      <button class="btn icon navprev" id="searchPrev" title="上一个">‹</button>
+      <button class="btn icon navnext" id="searchNext" title="下一个">›</button>
       <span class="scount" id="searchCount"></span>
-      <button class="btn icon" id="searchPrev" title="上一个">‹</button>
-      <button class="btn icon" id="searchNext" title="下一个">›</button>
       <div class="sresults" id="searchResults"></div>
     </div>
+    <button class="btn" id="btnView" title="周/日视图切换：显示当前视图，点击切换">周视图</button>
+    <select id="dayPick" class="btn" title="选择星期" style="display:none;"></select>
     <div class="spacer"></div>
     <button class="btn" id="btnMulti">批量选择</button>
     <button class="btn" id="btnReveal">显示隐藏格</button>
@@ -261,10 +329,6 @@
     <button class="btn danger" id="btnClear">清空本周</button>
     <input type="file" id="fileInput" accept="application/json" style="display:none;">
   </div>
-  <div class="row2">
-    <div class="hint">点时间轴选整行 · 点表头选整列 · 点格子输入 · 批量模式拖动多选</div>
-  </div>
-
   <div class="batchbar" id="batchbar">
     <b>批量</b><span class="hint" id="selCount">已选 0 格</span>
     <label class="bcolor">字色<input type="color" id="btColor" value="#000000" title="批量改字体颜色"></label>
@@ -283,6 +347,10 @@
   <div class="settings" id="settings">
     <div class="field"><label>开始时间</label><select id="setStart"></select></div>
     <div class="field"><label>结束时间</label><select id="setEnd"></select></div>
+    <div class="field"><label>单元格精度</label><select id="setSlot">
+      <option value="5">5 分钟</option><option value="10">10 分钟</option><option value="15">15 分钟</option>
+      <option value="30">30 分钟</option><option value="60">1 小时</option>
+    </select></div>
     <div class="field"><label>格子高度 <span id="cellHVal">34</span>px</label><input type="range" id="setCellH" min="22" max="80" value="34"></div>
     <div class="field"><label>默认字体</label><select id="setFont"></select></div>
     <div class="field"><label>有内容格底色</label><input type="color" id="setFillBg" value="#fffdf0"></div>
@@ -301,9 +369,20 @@
   </div>
 </div>
 
-<div class="summary collapsed" id="summary">
-  <div class="summary-head" id="summaryHead"><b>📋 本周计划汇总</b><span class="badge" id="summaryBadge">0 项</span><button class="fmini" id="summaryToggle" title="折叠/展开">▸</button></div>
+<div class="summary" id="summary">
+  <div class="summary-head" id="summaryHead"><b>📋 本周计划汇总</b><span class="badge" id="summaryBadge">0 项</span><button class="fmini" id="summaryToggle" title="关闭">×</button></div>
   <div class="summary-body" id="summaryBody"></div>
+</div>
+
+<div class="calpanel" id="calPanel">
+  <div class="cal-head">
+    <button class="fmini" id="calPrev" title="上个月">‹</button>
+    <b id="calTitle"></b>
+    <button class="fmini" id="calNext" title="下个月">›</button>
+    <button class="btn" id="calToday" title="回到今天">今天</button>
+    <button class="fmini" id="calClose" title="关闭">×</button>
+  </div>
+  <div class="cal-grid" id="calGrid"></div>
 </div>
 
 <div class="format" id="format">
@@ -346,18 +425,22 @@
   <div class="modal">
     <h2>使用说明</h2>
     <ul>
-      <li><b>时间标记</b>：格子左上角交点处，整点显示数字（8、9…），半点显示小号 <i>30</i>（即 9:30）。</li>
+      <li><b>时间标记</b>：已压进最左侧备注列顶部，整点显示数字（8、9…），其余显示分钟数（30、15…），点它可选整行。</li>
       <li><b>填写计划</b>：点格子直接输入；有内容的格子自动用边框框出时间段，底色默认淡黄，空格白色，字色/边框默认黑。</li>
       <li><b>持续/重复</b>：选中格子，在格式面板「持续」里选“持续到某周”或“永久（每周重复）”。永久=从本周起每周自动出现；持续到某周=到指定周为止。重复计划靠外框和底色区分，不再显示左侧橙条；空白格不会生成重复规则。批量模式下选中整行/整列或搜索结果后，点“每周重复”或“重复到…”也能批量设置（自动跳过空白格）。</li>
-      <li><b>Excel 式选行/选列</b>：直接点左侧时间轴选中整行、点“周一”等表头选中整列（自动进入批量模式，高亮显示）；再次点击取消。双击表头可重命名本周。</li>
+      <li><b>Excel 式选行/选列</b>：直接点备注列左侧的时间数字选中整行、点“周一”等表头选中整列（自动进入批量模式，高亮显示）；再次点击取消。双击表头可重命名本周。</li>
       <li><b>隐藏的两种</b>：① 整行/整列隐藏：选中后“隐藏所选”——格子完全移除（像 Excel），留橙色标记，点标记恢复。② 单格隐藏：格式面板“隐藏此格内容”——只藏内容留格子，“显示隐藏格”可见虚线框点回。</li>
       <li><b>批量多选</b>：批量模式下点击格子切换、按住拖动连续选；批量条可批量改字色/底色/边框、隐藏、删除内容，可跨周操作。</li>
       <li><b>搜索自动多选</b>：输入搜索词后自动选中全部结果（跨周），直接到批量条统一改色/删除/隐藏；结果列表勾选框可增减。点结果可跳转到该格。</li>
-      <li><b>备注列</b>：最左侧“备注”列每个格子可填写文字（左侧小数字点选整行，格内输入备注，底边拖行高）。</li>
+      <li><b>备注列</b>：最左侧每格可填写文字，字号/字体与计划格完全一致；左侧时间数字点选整行，底边拖行高。</li>
       <li><b>行列尺寸</b>：拖表头列右边缘改列宽、拖备注格底边改行高；“恢复默认尺寸”一键还原（不删内容）。</li>
-      <li><b>设置</b>：开始/结束时间可选到 24:00；“恢复默认值”只还原设置（字体、颜色、时间范围等），不删除计划和行列尺寸。</li>
-      <li><b>跨行时长</b>：跨行下拉已标注时长（如 5 格 = 2.5 小时），选“自定义…”可填任意格数。</li>
-      <li><b>汇总</b>：顶部“本周汇总”按钮或右上角面板可展开/折叠；先按内容累计时长（如“语文 8.5 小时”），再按星期列出全部计划的时间跨度与内容。</li>
+      <li><b>设置</b>：开始/结束时间可选到 24:00；单元格精度可切 5/10/15/30 分钟或 1 小时；“恢复默认值”只还原设置，不删除计划。</li>
+      <li><b>跨行时长</b>：跨行下拉的时长标注随单元格精度自动变化（如 30 分钟精度下 5 格 = 2.5 小时），选“自定义…”可填任意格数。</li>
+      <li><b>周/日视图</b>：按钮显示当前视图（周视图 / 日视图），点击切换；日视图时用旁边下拉选星期。点左上角“现在时间”可一键回到今天（日视图回当日、周视图回本周），并同时打开日历。</li>
+      <li><b>日历</b>：点左上角时间按钮弹出当月日历（手机端接近全屏）。橘色=今天，淡黄=周一至周五，半黄半绿=周六，浅绿=周日与法定节假日。每格第一行是节日 / 节气 / 纪念日，第二行是“历史上的今天”关键词，点文字在新标签页打开；点日期跳到当日视图，‹ › 翻月，“今天”一键回到今天。最左一列“第一周…第六周”按钮：点一下直接进入该周的周视图。</li>
+      <li><b>日视图表头</b>：星期左边列出当天的历史事件（最多 3 条），右边列出昨天到今天的重要新闻（偏科技/文化/时政/教育，已过滤娱乐与游戏），都点到新标签页；“要闻”联网时自动获取并缓存，离线也能看上次结果。</li>
+      <li><b>精度切换</b>：设置里改单元格精度（5/10/15/30 分钟或 1 小时）时，已有计划按实际起止时间重新落格，时长不变；若多条计划挤进同一格，会在格内上下叠加（半格 / 1/4 格），格子太矮时自动改成一行的“语文 / 数学”，点其中一段可单独编辑。每段都记住真实起止时间，切回细精度会自动拆回原来的格子，备注同样拆回原行。</li>
+      <li><b>汇总</b>：只有点顶部“本周汇总”才在按钮下方弹出，再点或点关闭收起；先按内容累计时长（如“语文 8.5 小时”），再按星期列出明细。累计按“全字段”精确归类：“语文”和“语文考试”各自独立，互不合并。</li>
       <li><b>手机/离线</b>：7 列自适应铺满、表头滚动时吸顶固定、顶部按钮可左右滑动；数据本地保存打开即读，页面由缓存秒开。</li>
     </ul>
     <div class="foot"><button class="btn primary" id="helpClose">知道了</button></div>
@@ -377,10 +460,54 @@ var FR_SW=["#000000","#374151","#dc2626","#2563eb","#16a34a","#9333ea"];
 function pad(n){return String(n).padStart(2,"0");}
 function blankCell(){return {text:"",font:"",size:0,color:"",bg:"",frame:"",bold:false,italic:false,span:1,hidden:false};}
 /* 是否算「有内容」：纯空格（仅 hidden/span）不算计划，不能被判为重复内容 */
-function hasPlan(c){return !!(c&&typeof c==="object"&&(c.text||c.bg||c.frame||c.size||c.font||c.bold||c.italic));}
+function hasPlan(c){return !!(c&&typeof c==="object"&&(c.text||c.bg||c.frame||c.size||c.font||c.bold||c.italic||(c.parts&&c.parts.length)));}
+/* 格子显示文本：普通格取 text，叠加格把各分块文字用 / 连接 */
+function cellText(c){
+ if(!c||typeof c!=="object")return "";
+ if(c.parts&&c.parts.length)return c.parts.map(function(p){return (p.text||"").trim();}).filter(Boolean).join("/");
+ return c.text||"";
+}
+/* 叠加格里的分块按真实起止时间排成上下不重叠的条带（后一段不会盖住前一段） */
+function partBands(c,startMin,cellMin){
+ var arr=(c.parts||[]).map(function(p,i){
+   var a=(p.a!=null?p.a:startMin+(p.f0||0)*cellMin);
+   var b=(p.b!=null?p.b:startMin+(p.f1==null?1:p.f1)*cellMin);
+   if(b<a){var t=a;a=b;b=t;}
+   return {idx:i,p:p,a:a,b:b};
+ }).sort(function(x,y){return x.a-y.a||x.b-y.b;});
+ var minH=1/Math.max(2,arr.length),prev=0,out=[];
+ arr.forEach(function(it){
+   var f0=Math.max(0,Math.min(1,(it.a-startMin)/cellMin));
+   var f1=Math.max(0,Math.min(1,(it.b-startMin)/cellMin));
+   var top=Math.max(f0,prev),h=Math.max(minH,f1-top);
+   if(top+h>1)h=Math.max(0.04,1-top);
+   out.push({idx:it.idx,p:it.p,top:top,h:h});
+   prev=top+h;
+ });
+ return out;
+}
+function stylePart(el,p){
+ if(p.color)el.style.color=p.color;
+ if(p.bold)el.style.fontWeight="700";
+ if(p.italic)el.style.fontStyle="italic";
+ if(p.font)el.style.fontFamily=p.font;
+ if(p.size)el.style.fontSize=p.size+"px";
+}
+function itemName(t){return String(t==null?"":t).replace(/[\s\u3000]+/g," ").trim();}
+/* 叠加分块统一带绝对起止（a/b，分钟）：来回切精度、汇总时长都按真实时间算，不丢边界 */
+function fixParts(c,slot,st){
+ if(!c||!c.parts||!c.parts.length)return;
+ var slotMin=Math.max(1,st.settings.slotMin),stMin=st.settings.startHour*60+slot*slotMin;
+ var dur=Math.max(1,c.span||1)*slotMin;
+ c.parts.forEach(function(p){
+   if(p.a==null)p.a=Math.round(stMin+Math.max(0,Math.min(1,+p.f0||0))*dur);
+   if(p.b==null)p.b=Math.round(stMin+Math.max(0,Math.min(1,(p.f1==null?1:+p.f1)))*dur);
+   if(p.b<=p.a)p.b=p.a+Math.max(5,slotMin);
+ });
+}
 function defaultState(){
  return {version:VERSION,
-  settings:{startHour:6,endHour:24,cellH:34,font:"",fillBg:"#fffdf0",fontColor:"#000000",frameColor:"#000000",showMarks:true,todayHi:true},
+  settings:{startHour:6,endHour:24,slotMin:30,cellH:34,font:"",fillBg:"#fffdf0",fontColor:"#000000",frameColor:"#000000",showMarks:true,todayHi:true,viewMode:"week",dayIndex:0},
   activeWeek:keyOf(mondayOf(new Date())),weeks:{},rules:[],overrides:{},notes:{},colWidths:{},rowHeights:{}};
 }
 function normalize(s){
@@ -388,6 +515,10 @@ function normalize(s){
  var d=defaultState();
  s.settings=Object.assign({},d.settings,s.settings||{});
  if(!s.settings.fillBg) s.settings.fillBg=s.settings.cellBg||d.settings.fillBg;
+ if([5,10,15,30,60].indexOf(+s.settings.slotMin)<0)s.settings.slotMin=30;
+ s.settings.slotMin=+s.settings.slotMin;
+ if(s.settings.viewMode!=="day")s.settings.viewMode="week";
+ s.settings.dayIndex=Math.max(0,Math.min(6,+s.settings.dayIndex||0));
  s.version=VERSION;
  if(!Array.isArray(s.rules))s.rules=[];
  /* 清理历史上误建的空白重复规则，避免空白格显示橙色重复标记 */
@@ -402,7 +533,25 @@ function normalize(s){
    if(!w.hiddenRows)w.hiddenRows={};
    if(!w.hiddenCols)w.hiddenCols={};
    if(!w.notes)w.notes={};
-   Object.keys(w.cells).forEach(function(ck){if(w.cells[ck].frame===undefined)w.cells[ck].frame="";});
+   if(!w.noteSrc||typeof w.noteSrc!=="object")w.noteSrc={};
+   Object.keys(w.cells).forEach(function(ck){
+     var c=w.cells[ck];
+     if(c.frame===undefined)c.frame="";
+     fixParts(c,+ck.split("-")[1],s);
+   });
+   /* 备注按「绝对时间」留底：精度变粗再变细时能拆回原来的行 */
+   Object.keys(w.notes).forEach(function(nk){
+     if(w.noteSrc[nk])return;
+     var t=(w.notes[nk]||"").trim();if(!t)return;
+     var st0=s.settings.startHour*60+(+nk)*s.settings.slotMin;
+     w.noteSrc[nk]=[{a:st0,b:st0+s.settings.slotMin,text:t}];
+   });
+ });
+ Object.keys(s.overrides).forEach(function(k){
+   var v=s.overrides[k];
+   if(!v||typeof v!=="object")return;
+   var tail=k.slice(k.indexOf("|")+1).split("-");
+   fixParts(v,+tail[1],s);
  });
  if(!s.weeks[s.activeWeek])s.activeWeek=d.activeWeek;
  return s;
@@ -426,11 +575,23 @@ var manualPanelPos=false,draggingPanel=false,pdx=0,pdy=0,plx=0,ply=0;
 var layout=null,searchRes=[],searchIdx=0;
 
 /* ---------- 数据访问：周 + 重复规则叠加 ---------- */
-function week(wk){wk=wk||state.activeWeek;if(!state.weeks[wk])state.weeks[wk]={title:"",cells:{},hiddenRows:{},hiddenCols:{},notes:{}};if(!state.weeks[wk].notes)state.weeks[wk].notes={};return state.weeks[wk];}
-function rows(){return (state.settings.endHour-state.settings.startHour)*2;}
+function week(wk){wk=wk||state.activeWeek;if(!state.weeks[wk])state.weeks[wk]={title:"",cells:{},hiddenRows:{},hiddenCols:{},notes:{},noteSrc:{}};var w0=state.weeks[wk];if(!w0.notes)w0.notes={};if(!w0.noteSrc)w0.noteSrc={};return w0;}
+function rows(){return Math.round((state.settings.endHour-state.settings.startHour)*60/state.settings.slotMin);}
 function cellH(){return state.settings.cellH;}
+function visibleDays(){return state.settings.viewMode==="day"?[state.settings.dayIndex]:[0,1,2,3,4,5,6];}
+function gridParts(){
+ var w=week(),hidden=w.hiddenCols||{},parts=["var(--rail-w)"];
+ visibleDays().forEach(function(d){
+   if(hidden[d]){parts.push("var(--mark-w)");return;}
+   var cw=state.colWidths[d];
+   parts.push(cw?(Math.round(cw)+"px"):("minmax("+(window.innerWidth<=640?"0":"120")+"px,1fr)"));
+ });
+ return parts.join(" ");
+}
+function durLabel(min){return min<60?(min+" 分钟"):fmtHours(min/60);}
 function slotH(s){return state.rowHeights[s]||cellH();}
-function slotTime(s){var m=state.settings.startHour*60+s*30;return pad(Math.floor(m/60))+":"+pad(m%60);}
+function slotTime(s){var m=state.settings.startHour*60+s*state.settings.slotMin;return pad(Math.floor(m/60))+":"+pad(m%60);}
+function fmtMin(m){m=Math.round(m);if(m>=1440)return "24:00";return pad(Math.floor(m/60))+":"+pad(m%60);}
 function ck(d,s){return d+"-"+s;}
 /* 规则是否在某周生效 */
 function ruleAt(r,wk){return !!r && weekCmp(wk,r.from)>=0 && (!r.until||weekCmp(wk,r.until)<=0);}
@@ -513,8 +674,11 @@ function initSelects(){
  for(var h=0;h<24;h++){var a=document.createElement("option");a.value=h;a.textContent=pad(h)+":00";ss.appendChild(a);}
  for(var h2=0;h2<=24;h2++){var b=document.createElement("option");b.value=h2;b.textContent=pad(h2)+":00";es.appendChild(b);}
  ss.value=state.settings.startHour;es.value=state.settings.endHour;
+ document.getElementById("setSlot").value=state.settings.slotMin;
  fillSelect(document.getElementById("setFont"),FONTS,state.settings.font);
  fillSelect(document.getElementById("fmtFont"),FONTS,"");
+ fillSelect(document.getElementById("dayPick"),DAYS.map(function(d){return [d,String(DAYS.indexOf(d))];}),String(state.settings.dayIndex));
+ syncSpanOptions();syncViewUI();
 }
 function buildLayout(){
  var total=rows(),hidden=week().hiddenRows||{},out=[],y=0;
@@ -531,20 +695,13 @@ function render(){
  document.body.classList.toggle("reveal",revealMode);
 
  var hiddenCols=w.hiddenCols||{};
- var parts=["var(--rail-w)"];
- for(var d=0;d<7;d++){
-   if(hiddenCols[d]){parts.push("var(--mark-w)");continue;}
-   var cw=state.colWidths[d];
-   parts.push(cw?(Math.round(cw)+"px"):("minmax("+(window.innerWidth<=640?"0":"120")+"px,1fr)"));
- }
+ var tpl=gridParts();
  var head=document.getElementById("head"),cols=document.getElementById("cols");
- head.style.gridTemplateColumns=parts.join(" ");
- cols.style.gridTemplateColumns=parts.join(" ");
+ head.style.gridTemplateColumns=tpl;
+ cols.style.gridTemplateColumns=tpl;
 
  var todayIdx=(new Date().getDay()+6)%7;
  var mon=parseKey(state.activeWeek),sun=addDays(mon,6);
- var wt=w.title?" · "+w.title:"";
- document.getElementById("weekLabel").textContent=weekLabel(state.activeWeek)+" — "+weekLabel(keyOf(sun))+wt;
 
  head.innerHTML="";
  var hc=document.createElement("div");hc.className="hcorner";hc.textContent="备注";hc.title="备注列 · 可在下方格子填写备注";head.appendChild(hc);
@@ -558,7 +715,15 @@ function render(){
     var dt=addDays(mon,d);
     el=document.createElement("div");el.className="hday"+((s.todayHi&&d===todayIdx)?" today":"");
     el.dataset.day=d;
-    el.innerHTML='<span class="d1">'+DAYS[d]+'</span><span class="d2">'+(dt.getMonth()+1)+'/'+dt.getDate()+'</span>';
+    /* 日视图表头：星期前面列当日历史事件，星期日期居中，日期后面列昨天到今天要闻 */
+    if(s.viewMode==="day"&&d===s.dayIndex){
+      el.classList.add("hday-full");
+      el.innerHTML='<div class="hzone-row"><div class="hzone hl"></div><div class="hmid"><span class="d1">'+DAYS[d]+'</span><span class="d2">'+(dt.getMonth()+1)+'/'+dt.getDate()+'</span></div><div class="hzone hr"></div></div>';
+      fillHistZone(el.querySelector(".hzone.hl"),dt);
+      fillNewsZone(el.querySelector(".hzone.hr"),dt);
+    }else{
+      el.innerHTML='<span class="d1">'+DAYS[d]+'</span><span class="d2">'+(dt.getMonth()+1)+'/'+dt.getDate()+'</span>';
+    }
     el.title="点击选整列（再点取消）· 双击重命名本周 · 拖右边缘调列宽";
     el.ondblclick=function(ev){ev.preventDefault();renameWeek();};
     el.onclick=function(day){return function(){enterMulti();toggleSelCol(day,state.activeWeek);};}(d);
@@ -567,6 +732,7 @@ function render(){
     el.appendChild(cr);
   }
   if(sel.cols[state.activeWeek+"|"+d])el.classList.add("sel");
+  if(s.viewMode==="day"&&d!==s.dayIndex)el.classList.add("dayoff");
   head.appendChild(el);
  }
 
@@ -583,11 +749,11 @@ function render(){
      r.title="点击恢复 "+slotTime(s0)+" 整行";
      r.onclick=function(sl){return function(){restoreRow(sl);};}(s0);
    }else{
-     /* 左侧选行手柄：整点显示小时，半点显示小点 */
+     /* 时间标记压进备注列：整点显示小时，其余显示分钟数（30/15…） */
      var pick=document.createElement("span");
-     var mins0=s.startHour*60+s0*30;
+     var mins0=s.startHour*60+s0*s.slotMin;
      pick.className="rowpick"+(mins0%60===0?" hour":" half");
-     pick.textContent=mins0%60===0?String(Math.floor(mins0/60)):"·";
+     pick.textContent=s.showMarks?(mins0%60===0?String(Math.floor(mins0/60)):String(mins0%60)):"";
      pick.title="点击选整行（再点取消）";
      pick.onclick=function(sl){return function(ev){ev.stopPropagation();enterMulti();toggleSelRow(sl,state.activeWeek);};}(s0);
      r.appendChild(pick);
@@ -598,8 +764,12 @@ function render(){
      note.style.fontFamily=s.font||"";note.style.color=s.fontColor;
      note.dataset.slot=s0;note.textContent=notes[s0]||"";
      note.addEventListener("input",function(ev){
-       var sl=+ev.target.dataset.slot,nt=week().notes;
-       nt[sl]=ev.target.innerText;if(!nt[sl])delete nt[sl];save();updateSummary();
+       var sl=+ev.target.dataset.slot,w=week(),nt=w.notes,t=ev.target.innerText;
+       nt[sl]=t;
+       var st0=s.startHour*60+sl*s.slotMin;
+       if(t.trim())w.noteSrc[sl]=[{a:st0,b:st0+s.slotMin,text:t}];else delete w.noteSrc[sl];
+       if(!nt[sl])delete nt[sl];
+       save();updateSummary();
      });
      r.appendChild(note);
      /* 行高拖拽手柄 */
@@ -623,25 +793,28 @@ function render(){
     el2=document.createElement("div");el2.className="colmarkcol";el2.style.height=layout.height+"px";
     el2.title="点击恢复 "+DAYS[day2];el2.innerHTML="<span>已隐藏</span>";
     el2.onclick=function(d2){return function(){restoreCol(d2);};}(day2);
+    if(s.viewMode==="day"&&day2!==s.dayIndex)el2.classList.add("dayoff");
     cols.appendChild(el2);continue;
   }
   el2=document.createElement("div");el2.className="daycol"+((s.todayHi&&day2===todayIdx)?" today":"");
   el2.style.height=layout.height+"px";
+  /* 列内时间标记：整点粗体小时，其余显示分钟数（随精度） */
+  if(s.showMarks){
+    var marks=document.createElement("div");marks.className="marks";
+    for(var i3=0;i3<total;i3++){
+      if(layout.slots[i3].hidden)continue;
+      var mins3=s.startHour*60+i3*s.slotMin,hh3=Math.floor(mins3/60),mm3=mins3%60;
+      var mk=document.createElement("div");mk.className="mark "+(mm3===0?"hour":"half");
+      mk.style.top=(layout.slots[i3].top+1)+"px";
+      mk.textContent=mm3===0?String(hh3):String(mm3);marks.appendChild(mk);
+    }
+    el2.appendChild(marks);
+  }
   var area=document.createElement("div");area.className="cells";
   for(var i2=0;i2<=total;i2++){
     if(i2<total&&layout.slots[i2].hidden)continue;
     var ln=document.createElement("div");ln.className="hline";ln.style.top=layout.slots[i2].top+"px";area.appendChild(ln);
   }
-  var marks=document.createElement("div");marks.className="marks";
-  if(s.showMarks){
-    for(var i3=0;i3<total;i3++){
-      if(layout.slots[i3].hidden)continue;
-      var mins=s.startHour*60+i3*30,hh=Math.floor(mins/60),mm=mins%60;
-      var m=document.createElement("div");m.className="mark "+(mm===0?"hour":"half");
-      m.style.top=layout.slots[i3].top+"px";m.textContent=mm===0?String(hh):"30";marks.appendChild(m);
-    }
-  }
-  el2.appendChild(marks);
   for(var slot2=0;slot2<total;slot2++){
     if(layout.slots[slot2].hidden||covered[day2][slot2])continue;
     var c=cellAt(state.activeWeek,day2,slot2) || null;
@@ -654,12 +827,49 @@ function render(){
     cell.style.top=layout.slots[slot2].top+"px";
     cell.style.height=Math.max(8,layout.slots[slot2+sp2].top-layout.slots[slot2].top-2)+"px";
     applyCellStyle(cell,c);
+    /* 叠加格：按真实时间排条带；条带太矮写不下字时改成行内「语文 / 数学」显示 */
+    if(c&&c.parts&&c.parts.length){
+      cell.classList.add("has-parts");
+      cell.contentEditable="false";
+      var baseMin=state.settings.startHour*60+slot2*state.settings.slotMin;
+      var cellMin=Math.max(1,state.settings.slotMin*sp2);
+      var bands=partBands(c,baseMin,cellMin);
+      var endTop=(layout.slots[Math.min(total,slot2+sp2)]||layout.slots[slot2]).top;
+      var cellPx=Math.max(8,endTop-layout.slots[slot2].top-2);
+      var flow=bands.length>1&&cellPx/bands.length<15;
+      var solo=(bands.length===1&&(bands[0].top>0.001||bands[0].top+bands[0].h<0.999));
+      if(solo){cell.style.border="none";cell.style.background="";}
+      if(flow){
+        cell.classList.add("flow");
+        bands.forEach(function(bd,bi){
+          var pd=document.createElement("span");pd.className="cpart";pd.dataset.part=bd.idx;
+          stylePart(pd,bd.p);
+          pd.textContent=bd.p.text||"";
+          pd.contentEditable=multiMode?"false":"true";pd.spellcheck=false;
+          cell.appendChild(pd);
+          if(bi<bands.length-1){var sep=document.createElement("span");sep.className="csep";sep.textContent="/";cell.appendChild(sep);}
+        });
+      }else{
+        bands.forEach(function(bd){
+          var pd=document.createElement("div");pd.className="cpart";pd.dataset.part=bd.idx;
+          pd.style.top=(bd.top*100)+"%";
+          pd.style.height=(Math.max(0.04,bd.h)*100)+"%";
+          stylePart(pd,bd.p);
+          if(solo){pd.style.border="2px solid "+(bd.p.frame||state.settings.frameColor);if(!bd.p.bg)pd.style.backgroundColor=state.settings.fillBg;}
+          pd.textContent=bd.p.text||"";
+          pd.contentEditable=multiMode?"false":"true";pd.spellcheck=false;
+          cell.appendChild(pd);
+        });
+      }
+    }
     if(selected&&selected.d===day2&&selected.s===slot2&&!multiMode)cell.classList.add("selected");
     if(isSel(day2,slot2,state.activeWeek))cell.classList.add("sel");
     if(searchRes.length&&isMatch(day2,slot2,state.activeWeek))cell.classList.add("match");
     area.appendChild(cell);
   }
-  el2.appendChild(area);cols.appendChild(el2);
+  el2.appendChild(area);
+  if(s.viewMode==="day"&&day2!==s.dayIndex)el2.classList.add("dayoff");
+  cols.appendChild(el2);
  }
  for(var s1=0;s1<total;s1++){
    if(!layout.slots[s1].hidden)continue;
@@ -676,18 +886,19 @@ function render(){
 }
 
 function applyCellStyle(el,c){
- el.textContent=c?(c.text||""):"";
+ var tx=c?cellText(c):"",isParts=!!(c&&c.parts&&c.parts.length);
+ if(!isParts)el.textContent=c?(c.text||""):"";
  el.style.fontFamily="";el.style.fontSize="";el.style.color="";el.style.backgroundColor="";el.style.fontWeight="";el.style.fontStyle="";el.style.border="";
  el.classList.remove("hide","empty");
  if(c){
    if(c.font)el.style.fontFamily=c.font;
    if(c.size)el.style.fontSize=c.size+"px";
    el.style.color=c.color||state.settings.fontColor;
-   el.style.backgroundColor=c.bg||(c.text?state.settings.fillBg:"");
+   el.style.backgroundColor=c.bg||(tx?state.settings.fillBg:"");
    el.style.fontWeight=c.bold?"700":"";el.style.fontStyle=c.italic?"italic":"";
-   if(c.text)el.style.border="2px solid "+(c.frame||state.settings.frameColor);
+   if(tx)el.style.border="2px solid "+(c.frame||state.settings.frameColor);
    if(c.hidden)el.classList.add("hide");
-   if(!c.text)el.classList.add("empty");
+   if(!tx)el.classList.add("empty");
  }else{
    el.style.fontFamily=state.settings.font;
    el.style.color=state.settings.fontColor;
@@ -697,7 +908,6 @@ function applyCellStyle(el,c){
 function syncTopbar(){
  var h=document.getElementById("topbar").offsetHeight;
  document.documentElement.style.setProperty("--topbar-h",h+"px");
- var sm=document.getElementById("summary");if(sm)sm.style.top=(h+10)+"px";
 }
 
 /* ---------- 列宽 / 行高拖拽 ---------- */
@@ -733,13 +943,7 @@ document.addEventListener("pointerup",function(){
 });
 /* 拖拽中只改 grid 模板与格子位置，不整表重建（保持拖拽手柄） */
 function applyResizeLive(){
- var w=week(),hiddenCols=w.hiddenCols||{},parts=["var(--rail-w)"];
- for(var d=0;d<7;d++){
-   if(hiddenCols[d]){parts.push("var(--mark-w)");continue;}
-   var cw=state.colWidths[d];
-   parts.push(cw?(Math.round(cw)+"px"):("minmax("+(window.innerWidth<=640?"0":"120")+"px,1fr)"));
- }
- var tpl=parts.join(" ");
+ var tpl=gridParts();
  document.getElementById("head").style.gridTemplateColumns=tpl;
  document.getElementById("cols").style.gridTemplateColumns=tpl;
  if(resizing&&resizing.type==="row"){
@@ -772,15 +976,29 @@ function updateSummary(){
    for(var s=0;s<rows();s++){
      if((week().hiddenRows||{})[s])continue;
      var c=cellAt(state.activeWeek,d,s);
-     if(!hasPlan(c)||c.hidden||!c.text)continue;
+     if(!hasPlan(c)||c.hidden||!cellText(c))continue;
      /* 被前面跨行格覆盖的时段跳过 */
      var coveredByPrev=false;
-     for(var k=Math.max(0,s-12);k<s;k++){var pc=cellAt(state.activeWeek,d,k);if(hasPlan(pc)){var psp=Math.max(1,Math.min(pc.span||1,rows()-k));if(k+psp>s){coveredByPrev=true;break;}}}
+     for(var k=0;k<s;k++){var pc=cellAt(state.activeWeek,d,k);if(hasPlan(pc)){var psp=Math.max(1,Math.min(pc.span||1,rows()-k));if(k+psp>s){coveredByPrev=true;break;}}}
      if(coveredByPrev)continue;
      var sp=Math.max(1,Math.min(c.span||1,rows()-s));
-     /* 内容累计：取首行作为科目/事项名，按格数 × 0.5 小时累加 */
-     var name=c.text.split("\n")[0].trim()||"未命名";
-     tally[name]=(tally[name]||0)+sp*0.5;
+     var baseMin=state.settings.startHour*60+s*state.settings.slotMin;
+     var spanMin=sp*state.settings.slotMin;
+     /* 叠加格：每个分块单独统计，时长按真实起止时间算 */
+     if(c.parts&&c.parts.length){
+       c.parts.forEach(function(p){
+         if(!p.text||!p.text.trim())return;
+         var a=(p.a!=null?p.a:baseMin+(p.f0||0)*spanMin),b=(p.b!=null?p.b:baseMin+(p.f1==null?1:p.f1)*spanMin);
+         if(b<a){var tmp=a;a=b;b=tmp;}
+         var name=itemName(p.text)||"未命名";
+         tally[name]=(tally[name]||0)+Math.max(0,b-a)/60;
+         items.push({s:s,txt:p.text,tm:fmtMin(a)+"–"+fmtMin(b)});n++;
+       });
+       continue;
+     }
+     /* 内容累计：按「全字段」精确归纳（“语文”与“语文考试”各自独立，不做包含合并） */
+     var name=itemName(c.text)||"未命名";
+     tally[name]=(tally[name]||0)+spanMin/60;
      var endT=slotTime(s+sp);
      items.push({s:s,txt:c.text,tm:slotTime(s)+"–"+endT});n++;
    }
@@ -802,14 +1020,15 @@ function updateSummary(){
  });
  body.innerHTML=html;
 }
-function fmtHours(h){var v=Math.round(h*10)/10;return v+" 小时";}
+function fmtHours(h){var v=h<1?Math.round(h*100)/100:Math.round(h*10)/10;return v+" 小时";}
 function escapeHtml(x){return String(x).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 
 function updateNow(){
  var d=new Date(),mins=d.getHours()*60+d.getMinutes();
- document.getElementById("clock").textContent="现在 "+pad(d.getHours())+":"+pad(d.getMinutes())+" 周"+WD[d.getDay()];
+ /* 格式：10:01周一12/14 */
+ document.getElementById("clockText").textContent=pad(d.getHours())+":"+pad(d.getMinutes())+"周"+WD[d.getDay()]+(d.getMonth()+1)+"/"+d.getDate();
  var nl=document.getElementById("nowline");if(!nl)return;
- var s=state.settings,start=s.startHour*60,total=rows(),pos=(mins-start)/30;
+ var s=state.settings,start=s.startHour*60,total=rows(),pos=(mins-start)/s.slotMin;
  var sl=Math.floor(pos),hidden=layout&&layout.slots[sl]&&layout.slots[sl].hidden;
  if(!s.todayHi||pos<0||pos>total||hidden){nl.style.display="none";}
  else{
@@ -926,7 +1145,14 @@ var colsEl=document.getElementById("cols");
 colsEl.addEventListener("focusin",function(e){if(multiMode)return;var el=e.target.closest(".cell");if(el)selectCell(+el.dataset.day,+el.dataset.slot,el);});
 colsEl.addEventListener("input",function(e){
  var el=e.target.closest(".cell");if(!el||multiMode)return;
- var c=writable(state.activeWeek,+el.dataset.day,+el.dataset.slot);c.text=el.innerText;
+ var c=writable(state.activeWeek,+el.dataset.day,+el.dataset.slot);
+ var part=e.target.closest(".cpart");
+ if(part&&c.parts&&c.parts[+part.dataset.part]){
+   c.parts[+part.dataset.part].text=part.innerText;
+   el.style.backgroundColor=c.bg||(cellText(c)?state.settings.fillBg:"");
+   applySearch();save();updateSummary();return;
+ }
+ c.text=el.innerText;
  el.classList.toggle("empty",!c.text);
  el.style.backgroundColor=c.bg||(c.text?state.settings.fillBg:"");
  el.style.border=c.text?"2px solid "+(c.frame||state.settings.frameColor):"1px solid transparent";
@@ -992,7 +1218,7 @@ document.getElementById("btRepeatUntil").onclick=function(){
  if(weekCmp(until,state.activeWeek)<0){alert("截止周不能早于本周");return;}
  batchRepeat(until);
 };
-document.getElementById("btAll").onclick=function(){var t=rows(),wk=state.activeWeek;for(var d=0;d<7;d++)for(var s=0;s<t;s++)sel.cells[cellSelKey(d,s,wk)]=true;updateSelVisual();};
+document.getElementById("btAll").onclick=function(){var t=rows(),wk=state.activeWeek;visibleDays().forEach(function(d){for(var s=0;s<t;s++)sel.cells[cellSelKey(d,s,wk)]=true;});updateSelVisual();};
 document.getElementById("btNone").onclick=clearSel;
 document.getElementById("btDone").onclick=function(){document.getElementById("btnMulti").click();};
 document.getElementById("btnReveal").onclick=function(){revealMode=!revealMode;this.classList.toggle("on",revealMode);document.body.classList.toggle("reveal",revealMode);};
@@ -1025,11 +1251,12 @@ function searchAll(q){
  Object.keys(wks).forEach(function(wk){
   var total=rows();
   for(var d=0;d<7;d++)for(var s=0;s<total;s++){
-   var c=cellAt(wk,d,s);if(!c||typeof c!=="object"||!c.text)continue;
-   if(c.text.toLowerCase().indexOf(q)>=0){
+   var c=cellAt(wk,d,s);if(!c||typeof c!=="object")continue;
+   var ctx=cellText(c);if(!ctx)continue;
+   if(ctx.toLowerCase().indexOf(q)>=0){
      var rep=isFromRule(wk,d,s),rul=rep?ruleFor(d,s,wk):null;
      if(rep&&wk!==rul.from)continue; /* 重复内容只收录一次，以规则起始周为代表 */
-     res.push({wk:wk,d:d,s:s,text:c.text,rep:rep,repFrom:rul?rul.from:null,repUntil:rul?rul.until:null});
+     res.push({wk:wk,d:d,s:s,text:ctx,rep:rep,repFrom:rul?rul.from:null,repUntil:rul?rul.until:null});
    }
   }
  });
@@ -1083,6 +1310,7 @@ function goResult(i){
  searchIdx=(i+searchRes.length)%searchRes.length;
  var r=searchRes[searchIdx];
  if(r.wk!==state.activeWeek){state.activeWeek=r.wk;save();}
+ if(state.settings.viewMode==="day"&&state.settings.dayIndex!==r.d){state.settings.dayIndex=r.d;syncViewUI();save();}
  if(multiMode)document.getElementById("btnMulti").click();
  render();applySearch();
  document.getElementById("searchCount").textContent=(searchIdx+1)+"/"+searchRes.length;
@@ -1128,7 +1356,23 @@ document.getElementById("fmtSpan").onchange=function(e){
 };
 function syncSpanHint(){
  var n=+document.getElementById("spanCustom").value||1;
- document.getElementById("spanCustomHint").textContent="= "+(n*0.5)+" 小时";
+ document.getElementById("spanCustomHint").textContent="= "+durLabel(n*state.settings.slotMin);
+}
+/* 跨行下拉的时长标注随单元格精度变化 */
+function syncSpanOptions(){
+ var sel=document.getElementById("fmtSpan");
+ Array.prototype.forEach.call(sel.options,function(op){
+   if(op.value==="custom")return;
+   op.textContent=op.value+" 格 ("+durLabel(+op.value*state.settings.slotMin)+")";
+ });
+ syncSpanHint();
+}
+/* 周/日视图控件 */
+function syncViewUI(){
+ var day=state.settings.viewMode==="day",btn=document.getElementById("btnView"),pick=document.getElementById("dayPick");
+ /* 按钮显示「当前视图」（用户要求：切到日视图就显示日视图，切到周视图就显示周视图） */
+ if(btn){btn.textContent=day?"日视图":"周视图";btn.title=day?"当前：日视图（点击切回周视图）":"当前：周视图（点击切到日视图）";btn.classList.toggle("on",day);}
+ if(pick){pick.style.display=day?"":"none";pick.value=String(state.settings.dayIndex);}
 }
 document.getElementById("spanCustom").addEventListener("input",syncSpanHint);
 document.getElementById("spanCustom").addEventListener("change",function(){
@@ -1185,10 +1429,17 @@ function applyRepeatUntil(){
 document.getElementById("fmtRepeatApply").onclick=applyRepeatUntil;
 document.getElementById("fmtRepeatEnd").onchange=applyRepeatUntil;
 
-/* 周导航 / 设置 / 其他 */
-document.getElementById("btnPrev").onclick=function(){state.activeWeek=keyOf(addDays(parseKey(state.activeWeek),-7));save();render();};
-document.getElementById("btnNext").onclick=function(){state.activeWeek=keyOf(addDays(parseKey(state.activeWeek),7));save();render();};
-document.getElementById("btnToday").onclick=function(){state.activeWeek=keyOf(mondayOf(new Date()));save();render();};
+/* 时间按钮：回到今天（周视图回本周、日视图回当日）+ 弹出日历 */
+document.getElementById("clock").onclick=function(ev){
+ ev.stopPropagation();
+ var now=new Date(),cp=document.getElementById("calPanel");
+ var willOpen=!cp.classList.contains("open");
+ state.activeWeek=keyOf(mondayOf(now));
+ if(state.settings.viewMode==="day")state.settings.dayIndex=(now.getDay()+6)%7;
+ calY=now.getFullYear();calM=now.getMonth();
+ syncViewUI();save();render();
+ setCalOpen(willOpen);
+};
 function renameWeek(){var w=week(),v=prompt("本周名称：",w.title||"");if(v!==null){w.title=v.trim();save();render();}}
 var setPanel=document.getElementById("settings");
 document.getElementById("btnSettings").onclick=function(){setPanel.classList.toggle("open");syncTopbar();};
@@ -1198,23 +1449,447 @@ document.getElementById("btnResetSettings").onclick=function(){
  state.settings=defaultState().settings;
  syncSettings();save();render();syncTopbar();
 };
+/* 汇总不再是常驻浮窗：仅点“本周汇总”才在按钮下方展开 */
 (function(){
- var sm=document.getElementById("summary"),hd=document.getElementById("summaryHead"),tg=document.getElementById("summaryToggle"),sb=document.getElementById("btnSummary");
- function toggle(){sm.classList.toggle("collapsed");var c=sm.classList.contains("collapsed");tg.textContent=c?"▸":"▾";if(sb)sb.classList.toggle("on",!c);}
- hd.onclick=toggle;
- if(sb)sb.onclick=toggle;
- document.getElementById("summaryToggle").onclick=function(ev){ev.stopPropagation();toggle();};
+ var sm=document.getElementById("summary"),tg=document.getElementById("summaryToggle"),sb=document.getElementById("btnSummary");
+ function place(){
+  var r=sb.getBoundingClientRect(),w=sm.offsetWidth||320;
+  sm.style.left=Math.max(6,Math.min(r.left,window.innerWidth-w-6))+"px";
+  sm.style.top=Math.min(r.bottom+6,window.innerHeight-42)+"px";
+ }
+ function setOpen(on){
+  sm.classList.toggle("open",on);
+  if(sb)sb.classList.toggle("on",on);
+  if(on)place();
+ }
+ sb.onclick=function(ev){ev.stopPropagation();setOpen(!sm.classList.contains("open"));};
+ tg.onclick=function(ev){ev.stopPropagation();setOpen(false);};
+ document.addEventListener("click",function(ev){
+   if(sm.classList.contains("open")&&!ev.target.closest("#summary")&&ev.target!==sb)setOpen(false);
+ });
+ window.addEventListener("resize",function(){if(sm.classList.contains("open"))place();});
+ document.getElementById("menuRow").addEventListener("scroll",function(){if(sm.classList.contains("open"))place();});
 })();
+/* ---------- 日历下拉 ---------- */
+/* 固定公历节日：键 M-D（不补零） */
+var FESTIVALS={
+ "1-1":"元旦","2-14":"情人节","3-8":"妇女节","3-12":"植树节","3-15":"消费者权益日",
+ "4-1":"愚人节","5-1":"劳动节","5-4":"青年节","6-1":"儿童节","7-1":"建党节","8-1":"建军节",
+ "9-10":"教师节","10-1":"国庆节","10-31":"万圣节","11-11":"双十一","12-24":"平安夜","12-25":"圣诞节"
+};
+/* 农历节日（按年份列出，键 M-D） */
+var LUNAR_FEST={
+ "2025":{"1-29":"春节","2-12":"元宵节","5-31":"端午节","10-6":"中秋节"},
+ "2026":{"2-17":"春节","3-3":"元宵节","6-19":"端午节","9-25":"中秋节"},
+ "2027":{"2-6":"春节","2-20":"元宵节","6-9":"端午节","9-15":"中秋节"}
+};
+/* 法定节假日（公历固定 + 农历按年） */
+var LEGAL_FIXED={"1-1":1,"5-1":1,"10-1":1,"10-2":1,"10-3":1};
+var LEGAL_LUNAR={
+ "2026":{"2-17":1,"2-18":1,"2-19":1,"4-5":1,"6-19":1,"9-25":1},
+ "2027":{"2-6":1,"2-7":1,"2-8":1,"4-5":1,"6-9":1,"9-15":1},
+ "2025":{"1-29":1,"1-30":1,"1-31":1,"4-4":1,"5-31":1,"10-6":1}
+};
+/* 二十四节气：21 世纪近似算法（个别年份可能差 1 天） */
+var TERM_C=[[1,5.4055,"小寒"],[1,20.12,"大寒"],[2,3.87,"立春"],[2,18.73,"雨水"],[3,5.63,"惊蛰"],[3,20.646,"春分"],[4,4.81,"清明"],[4,20.1,"谷雨"],[5,5.52,"立夏"],[5,21.04,"小满"],[6,5.678,"芒种"],[6,21.37,"夏至"],[7,7.108,"小暑"],[7,22.83,"大暑"],[8,7.5,"立秋"],[8,23.13,"处暑"],[9,7.646,"白露"],[9,23.042,"秋分"],[10,8.318,"寒露"],[10,23.438,"霜降"],[11,7.438,"立冬"],[11,22.36,"小雪"],[12,7.18,"大雪"],[12,21.94,"冬至"]];
+function solarTerm(y,m,d){
+ var yy=y%100;
+ for(var i=0;i<TERM_C.length;i++){
+   var t=TERM_C[i];if(t[0]!==m)continue;
+   var dd=Math.floor(yy*0.2422+t[1])-Math.floor((yy-1)/4);
+   if(dd===d)return t[2];
+ }
+ return "";
+}
+/* 全年版「历史上的今天」：键 M-D，值 = ["节日/纪念日", "年份|事件", …]（内置快照，离线可用） */
+var HIST_DATA={"1-31":["","1870|美国大都会艺术博物馆建立","1946|南斯拉夫通过新宪法，确定联邦制","1949|平津战役结束，北平和平解放"],"1-30":["","1595|威廉·莎士比亚的《罗密欧与朱丽叶》首演","1943|英美空军袭击柏林","1946|联合国大会在伦敦召开首次会议"],"1-29":["","1886|世界上第一辆汽车的专利权产生","1916|德军首次动用飞艇袭击巴黎","1945|美军在菲律宾巴丹半岛登陆"],"1-28":["","1115|完颜阿骨打建立金朝","1918|利昂托洛茨基正式组建苏联红军","1932|上海一·二八事变爆发"],"1-27":["","1887|法国埃菲尔铁塔开工","1888|国家地理学会成立","1937|美国遭受严重水灾，100万人无家可归"],"1-26":["","1291|元世祖命郭守敬开凿通惠河","1841|英国占领香港岛，香港开始成为英国殖民地","1910|巴黎卢浮宫被洪水包围造成上亿美元损失"],"1-25":["","1504|意大利艺术家米开朗基罗完成大卫雕像","1911|中国第一部专门刑法典颁布","1912|袁世凯及各北洋军阀将领通电支持共和"],"1-24":["","1924|近代中国最著名的一所军事学校黄埔军校开始筹建","1958|英美科学家完成核聚变试验"],"1-23":["","1368|明太祖朱元璋在南京即位","1957|世界上第一台醉酒呼吸分析仪在瑞典使用","1958|皮卡尔与沃什在马里亚纳海沟创造了下潜最深纪录"],"1-22":["","754|鉴真东渡到达日本","1924|拉姆齐·麦克唐纳就任英国首相","1928|朱德、陈毅领导湘南起义"],"1-21":["","1793|法国国王路易十六被处决","1911|美国首次提出癌肿瘤是病毒所致","1951|阿尔卑斯山发生巨大雪崩"],"1-20":["","1259|英格兰议会首次举行会议","1320|瓦迪斯瓦夫一世在克拉科夫加冕成为国王","1896|贝克勒尔发现天然放射现象"],"1-19":["","1806|英国军队占领好望角","1934|伪满洲国在日本关东军的指使下恢复帝制","1966|英迪拉·甘地出任印度总理"],"1-18":["","1535|西班牙殖民者佛朗西斯科·皮萨罗建立利马城","1871|德意志帝国成立","1902|慈禧太后第一次撤帘露面，公开召见各国驻华使节"],"1-17":["","395|罗马帝国分裂为西罗马帝国和东罗马帝国","1786|法国天文学家梅尚发现了恩克彗星","1945|瑞典外交官瓦伦堡失踪，引发瓦伦堡事件"],"1-16":["","1944|德怀特·戴维·艾森豪威尔被任命为美国盟军总司令","1983|中国首例人工授精婴儿在长沙诞生","2006|非洲女总统埃伦·约翰逊－瑟利夫宣誓就职"],"1-15":["","1559|英国女王伊丽莎白一世加冕","1759|大英博物馆正式对公众开放","1935|遵义会议召开"],"1-14":["","1539|西班牙宣布占领古巴","1784|美国独立战争正式结束","1943|卡萨布兰卡会议在摩洛哥举行"],"1-13":["","1716|《康熙字典》成书","1908|中、英、德签订《津浦铁路借款合同》","1993|《禁止化学武器公约》签订"],"1-12":["","1791|四大徽班进北京，京剧开始形成","1949|第一次中东战争结束","1996|中国民生银行开业"],"1-11":["","1569|英格兰首次发行彩票","1787|天王星的两颗卫星被发现","1922|班廷医生首次使用胰岛素治疗糖尿病"],"1-10":["","1863|战争时期曾被用作地下掩体的、世界最早的伦敦地铁通车","1920|国际联盟成立","1949|淮海战役结束"],"1-9":["","1127|金国攻陷宋朝首都开封，史称靖康之耻","1942|日本攻占吉隆坡","1968|阿拉伯石油输出国组织成立"],"1-8":["","1926|伊本·沙特发动政变，自立为沙特国王","1959|戴高乐就任法兰西第五共和国首任总统"],"1-7":["","1912|南非非洲人国民大会成立","1972|中国第一枚实用氢弹试验成功","1991|林莉获我国第一个世界游泳冠军"],"1-6":["","1838|美国人塞缪尔·莫尔斯首次公开示范电报","1912|魏格纳首次提出了大陆漂移说的理论","1927|中国国民政府收回九江英租界"],"1-5":["","1896|X射线照片柏林物理学会会议上被展出","1930|毛泽东撰写《星星之火，可以燎原》","1933|金门大桥在旧金山湾开工"],"1-4":["","1969|消除种族歧视公约正式生效","1985|美国总统里根实行星球大战计划","2010|摩天大楼哈利法塔正式落成启用"],"1-3":["","1777|乔治·华盛顿率领美国军队战胜英国军队","1868|日本明治维新开始","1958|英国在加勒比海上的十个殖民地合并"],"1-2":["","1492|西班牙军队攻下格拉纳达","1860|奥本勒维耶宣布发现了“祝融星”","1959|世界上第一个星际探测器月球1号发射"],"1-1":["","1912|中华民国正式成立","1995|世界贸易组织正式运作","1997|联合国第七任秘书长科菲·安南上任"],"2-28":["","1919|阿富汗宣布独立","1935|华莱士·卡罗瑟斯研究出尼龙","1975|伦敦地铁沼泽门站发生严重撞车事故"],"2-27":["","1594|亨利四世开始了波旁王朝的统治","1900|德国著名足球俱乐部拜仁慕尼黑成立","1933|希特勒制造国会纵火案"],"2-26":["","1815|拿破仑·波拿巴逃离被流放的厄尔巴岛","1871|普法战争以法国失败告终","1913|严珊珊成为中国第一位电影女演员"],"2-25":["","645|玄奘自印度学成归京城长安","1570|伊丽莎白一世被教皇庇护五世革除教门","1921|苏联红军建立格鲁吉亚苏维埃社会主义共和国"],"2-24":["","303|戴克里先发布首个逼害基督徒的法令","947|辽太祖耶律阿保机次子耶律德光改国号契丹为辽","1848|二月革命迫使路易·菲利普退位逃往英国"],"2-23":["","1455|约翰·古腾堡\n用活字印刷机第一次印刷了《圣经》","1918|苏联红军正式建军","1945|第二次世界大战中土耳其正式对纳粹德国、日本宣战"],"2-22":["","1495|查理八世进入那不勒斯","1927|上海工人举行第二次武装起义","1986|菲律宾二月革命，总统费迪南德·马科斯下台"],"2-21":["","1804|世界上第一台蒸汽机车亮相","1832|英国探险远征队发现了格陵兰岛","1848|马克思和恩格斯在伦敦发表《共产党宣言》"],"2-20":["","1547|都铎王朝第三任君主爱德华六世加冕成为英格兰国王","1877|著名芭蕾舞剧《天鹅湖》在莫斯科大剧院首演","1992|英格兰足球超级联赛成立"],"2-19":["","1594|齐格蒙特三世成为瑞典国王","1878|保加利亚王国独立","1878|托马斯·阿尔瓦·爱迪生获得留声机的专利权"],"2-18":["","1607|明朝万历年发生广宁门事件","1861|杰弗逊·汉密尔顿·戴维斯正式就任美利坚联盟国总统","1885|《哈克贝利·费恩历险记》在美国出版"],"2-17":["","1616|努尔哈赤建立“大金国”，史称后金","1673|法国喜剧作家莫里哀逝世","1856|德国诗人海涅逝世"],"2-16":["","1870|法国在普法战争中战败","1959|菲德尔·卡斯特罗就任古巴总理","1959|马卡里奥斯当选为塞浦路斯第一任总统"],"2-15":["","557|宇文觉建立北周","1764|美国城市圣路易斯建立","1926|许世英辞北洋政府国务总理职"],"2-14":["情人节","269|瓦伦丁被处死，此日被定为情人节","1876|亚历山大·贝尔获得电话的专利","1946|世界上第一台电子多用途计算机诞生"],"2-13":["","1258|蒙古帝国西征军占领巴格达，阿拉伯帝国灭亡","1928|英国医学家弗莱明在一次意外的实验中发现青霉素","2007|马英九辞去中国国民党党主席一职"],"2-12":["","1818|智利从西班牙殖民统治中独立","1874|夏威夷王国卡拉卡瓦国王登基","1912|溥仪退位，延续两千多年的封建帝制结束"],"2-11":["","1861|亚伯拉罕·林肯就任美国第16任总统","1895|北洋海军在威海刘公岛向日本军队投降","1908|爱迪生获得发明电影放映机专利权"],"2-10":["","589|杨坚灭陈朝，南北朝结束","1907|中国在陕西延长勘定第一口石油矿井","2005|朝鲜宣布已拥有核武器"],"2-9":["","1234|蔡州沦陷，金朝灭亡","1825|约翰·昆西·亚当斯当选为美国总统","1863|红十字国际委员会在瑞士的日内瓦成立"],"2-8":["","1904|日俄战争爆发","1918|赫里克发表第一张记录心脏功能的心电图","1926|美国考古探察队在墨西哥发现玛雅金字塔"],"2-7":["","1807|埃劳战役爆发","1923|吴佩孚制造二七惨案","1986|海地总统让·克劳德·杜瓦利埃携家眷出逃"],"2-6":["","1840|新西兰成为英国殖民地","1909|中国的封建社会等级制度的象征之一奴婢制度宣告终结","1958|慕尼黑空难发生，8名曼联队球员丧生"],"2-5":["","249|司马懿发动政变控制洛阳","1500|意大利从法国人手里收复了米兰","1971|美国阿波罗14号宇航员登上月球"],"2-4":["","1861|美利坚联盟国正式成立","1912|赖希海尔德发明降落伞","1923|震惊中外的京汉铁路工人大罢工开始"],"2-3":["","1481|奥斯曼帝国穆罕默德二世继承王位","1830|希腊在伦敦会议上宣布独立","1918|《纽约时报》开始在全美发行"],"2-2":["","1421|明朝正式迁都北京","1919|葡萄牙宣布成立君主国","1920|北洋政府教育部发布中国第一套法定的新式标点符号"],"2-1":["","1835|毛里求斯废除奴隶制","1979|第一家胶囊旅馆Capsule Inn在大阪市梅田区开始营业","2003|美国哥伦比亚号航天飞机坠毁"],"3-31":["","1814|第六次反法同盟占领巴黎","1889|埃菲尔铁塔建成","1904|日俄战争，俄罗斯远东舰队在海参崴全军覆灭"],"3-30":["","1856|巴黎和约签订，克里米亚战争结束","1940|日本扶持下的傀儡政权汪精卫政权在南京成立","1961|国际公约《麻醉品单一公约》签署"],"3-29":["","1318|日本花园天皇让位给大觉寺统的后醍醐天皇","1974|美国太空探测器水手10号传回第一批水星照片"],"3-28":["","1802|德国天文学家奥伯斯发现智神星","1854|英国与法国对俄国宣战，克里米亚战争爆发","1871|社会主义的早期实验巴黎公社正式建立，影响广大深远"],"3-27":["","1945|西哈努克宣布柬埔寨独立","1958|赫鲁晓夫接替布尔加宁就任苏联部长会议主席","1977|西班牙两架波音747客机相撞发生特内里费空难"],"3-26":["","1027|康拉德二世加冕成为神圣罗马帝国皇帝","1942|二战中，第一批女囚被投入奥斯威辛集中营","1952|约纳斯·沙克宣布他研发的脊髓灰质炎疫苗试验成功"],"3-25":["","1807|英国宣布废止奴隶贸易","1821|希腊正式宣布独立","1913|孙中山开始武装反对袁世凯，二次革命开始"],"3-24":["","1603|苏格兰国王詹姆士一世加冕为英国国王","1882|罗伯特·科赫宣告找到结核病的病原体结核杆菌","1993|苏梅克-列维九号彗星被发现"],"3-23":["","1885|镇南关之战爆发","1950|世界气象组织成立","1970|柬埔寨民族统一阵线成立，西哈努克亲王担任主席"],"3-22":["","1692|康熙颁布敕令允许天主教在中国自由传教","1916|袁世凯宣布取消帝制，复任中华民国大总统","1956|马丁·路德·金因抵制种族隔离制度而被判有罪"],"3-21":["","1804|拿破仑签署法令，正式颁布《法国民法典》","1831|意大利统一，奥地利派军进入意大利","1962|北欧理事会北欧理事会"],"3-20":["","1413|亨利五世继承英格兰王位","1602|荷兰东印度公司成立，成为世界上第一个股份公司","1896|大清邮政开业，是为中国邮政事业之始"],"3-19":["","1815|拿破仑在巴黎重登法国皇帝","1932|澳大利亚悉尼港湾大桥举行通车典礼","1941|中国民主同盟成立"],"3-18":["","1438|阿尔布雷希特二世当选为罗马人民的国王","1871|巴黎公社革命取得了胜利","1910|第一架水上飞机试飞成功"],"3-17":["","1861|意大利独立","1912|梅兰芳首演京剧《木兰从军》","1945|硫磺岛战役以美国取得胜利宣告结束"],"3-16":["","1802|美国总统托马斯·杰斐逊签署法令，建立西点军校","1908|南丁格尔被授予伦敦城自由奖","1916|文学流派达达主义在法国诞生"],"3-15":["国际消费者权益日","1493|哥伦布第一次出航“发现新大陆”后返回西班牙","1867|奥匈帝国成立","1974|尼克松被指控参与水门事件"],"3-14":["","1983|石油输出国组织成员首次同意削减石油价格","1988|中越发生南沙海战","1995|人类首次从恐龙蛋化石中获得恐龙的遗传物质"],"3-13":["","1781|英国天文学家威廉·赫歇尔宣布发现了天王星","1921|蒙古宣布与中国脱离关系","1947|共产党展开延安保卫战"],"3-12":["","1664|新泽西成为英国殖民地","1782|《四库全书》编成","1894|瓶装可口可乐开始发售"],"3-11":["","1941|美国罗斯福总统签署《贷款和出租武器法案》","1951|中华全国世界语协会成立","1959|美国参议院批准夏威夷群岛成为夏威夷州"],"3-10":["","1876|贝尔发明电话","1988|中国大陆首例试管婴儿在北京诞生","1998|苏哈托再次当选印尼总统"],"3-9":["","1966|法国宣布退出北约军事一体化组织","1986|中国历史上最大的辞书《汉语大字典》编纂完成"],"3-8":["国际劳动妇女节","1909|美国芝加哥妇女大游行","1917|俄国二月革命爆发","1952|人类第一次成功地使用机械心脏"],"3-7":["","1916|宝马公司成立，总部设在德国慕尼黑","1979|旅行者1号发现木星是带有光环的行星","1988|中国发射成功一颗实用通信地球卫星"],"3-6":["","1834|加拿大最大城市多伦多成立","1853|著名歌剧《茶花女》在威尼斯凤凰歌剧院首演","1898|清政府代表李鸿章等与德国签订《胶澳租界条约》"],"3-5":["","1824|英国正式对缅甸宣战，第一次英缅战争爆发","1836|萨缪尔·柯尔特发明左轮手枪","1958|广西壮族自治区正式成立"],"3-4":["","1665|英国国王查理二世向荷兰宣战","1861|亚伯拉罕·林肯就任美国第16任总统","1890|苏格兰的标志性建筑福斯桥正式开通"],"3-3":["","1901|斯文·赫定发现了消失了两千多年的楼兰古国遗址","1923|《时代》杂志的创刊号正式出版","1938|沙特阿拉伯首次发现了石油"],"3-2":["","641|文成公主入藏","1932|摩洛哥王国宣布独立","1969|协和式飞机首次飞行"],"3-1":["","138|张衡研制的候风地动仪观测到陇西发生地震","286|马克西米安得“凯撒”称号，成为罗马帝国统治者","1909|人类首次到达北极"],"4-30":["","711|阿拉伯帝国军队登陆直布罗陀","1789|乔治·华盛顿就任美国第一任总统","1803|美国以1500万美元购买路易斯安那"],"4-29":["","1429|圣女贞德率领军队到达奥尔良","1672|法国国王路易十四入侵荷兰","1985|科学家王赣骏乘“挑战者号”进入太空"],"4-28":["","1969|戴高乐辞去法国总统职务","1984|邓小平会见罗纳德·威尔逊·里根","2001|世界首位太空游客丹尼斯·蒂托前往太空站"],"4-27":["","1911|中国同盟会在广州发动黄花岗起义","1972|阿波罗16号月球考察成功","1997|香港青马大桥落成"],"4-26":["","1911|中国清华大学建校","1954|日内瓦会议召开","1964|中国与坦桑尼亚共和国建交"],"4-25":["","1719|丹尼尔·笛福的《鲁宾逊漂流记》出版","1915|加里波利之战爆发","1953|科学家指出脱氧核糖核酸是双螺旋结构"],"4-24":["","1800|美国国会图书馆成立","1916|爱尔兰爆发复活节起义","1970|中国成功发射“东方红一号”卫星"],"4-23":["世界图书和版权日","1661|查理二世复辟斯图亚特王朝","1853|俄国占领库页岛","1949|中国人民解放军海军成立"],"4-22":["","353|东晋著名书法家王羲之书写《兰亭集序》","1898|严复译著《天演论》出版，提出“物竞天择，适者生存”","1993|东北大学复校，张学良为名誉校长"],"4-21":["","1946|德国统一社会党成立","1948|中国签订GATT临时性适用议定书","1960|巴西政府将巴西首都迁往巴西利亚"],"4-20":["","1862|巴斯德首次完成巴氏消毒法测试","1949|世界保卫和平大会第一次会议开幕","1974|中国与非洲国家加蓬共和国建交"],"4-19":["","1775|美国独立战争爆发","1933|罗斯福取消美元的金本位制","1943|华沙犹太人爆发反纳粹起义"],"4-18":["","1927|蒋介石建立南京国民政府","1946|国际联盟决定自行解散，财产移交联合国","1949|爱尔兰共和国宣布独立"],"4-17":["","1895|《马关条约》签订，甲午战争结束","1956|共产党和工人党情报局解散","1975|波尔布特领导武装部队攻陷金边"],"4-16":["","1922|德国和俄国签订《拉巴洛条约》","1943|艾伯特·霍夫曼发现LSD的致幻效果"],"4-15":["","1755|第一部正式的英文辞典《约翰逊字典》出版","1912|泰坦尼克号沉没","1921|加拿大医师班廷与贝斯特一同发现了胰岛素"],"4-14":["","605|隋炀帝下令开凿大运河","1894|托马斯·爱迪生展示了其新发明活动电影放映机","1900|世界博览会在巴黎开幕"],"4-13":["","1919|印度非暴力不合作运动的导火索阿姆利则惨案发生","1950|中国与印度尼西亚共和国建交","1957|黄河三门峡水利枢纽工程正式开工"],"4-12":["","1921|美国总统哈定拒绝参加国际联盟","1924|诺贝尔文学奖获得者泰戈尔来华讲学并访问中国","1927|大不列颠及北爱尔兰联合王国建立"],"4-11":["","1689|威廉三世和玛丽二世登上英国王位","1899|美国占领菲律宾，西班牙把波多黎各割让给美国","1919|国际劳工组织成立"],"4-10":["","1790|美国知识产权保护体系建立","1894|美国高尔夫球协会在纽约成立","1999|中华人民共和国驻澳门部队正式成立"],"4-9":["","1413|亨利五世加冕英国国王","1917|维米岭战役爆发","1952|中国现代文学家、诗人、考古学家郭沫若接受斯大林和平奖金"],"4-8":["国际珍稀动物保护日","1896|交通大学(西安交通大学和上海交通大学的前身)建校","1946|黑茶山空难发生","1993|世界上跨径最大的斜拉桥——上海杨浦大桥合拢"],"4-7":["世界卫生日","1805|贝多芬的《第三交响曲》在维也纳剧院首次公演","1977|中国与约旦建立外交关系","1992|欧共体承认波黑共和国独立"],"4-6":["国际体育日","1782|暹罗国王拉玛一世加冕登基","1896|首届现代奥林匹克运动会在希腊首都雅典举行","1909|罗伯特·皮尔里成为首个达到北极点的人"],"4-5":["清明节","1803|贝多芬创作的《D大调第二交响曲》首次公演","1945|苏联通知日本终止《苏日中立条约》","1955|英国首相温斯顿·丘吉尔宣布辞职"],"4-4":["台湾儿童节","284|蔡文姬自匈奴回汉","1814|拿破仑第一次退位","1949|北大西洋公约组织正式成立，是一个国际军事集团组织"],"4-3":["","1913|美国女权主义者潘克赫斯特被判入狱","1922|斯大林正式就任首任苏联共产党中央委员会总书记","1932|美国教授CC金分离出维生素C"],"4-2":["世界自闭症日","1453|土耳其军队开始围攻君士坦丁堡","1513|西班牙航海家胡安·庞塞·德莱昂在美洲佛罗里达州登陆","1792|美国国会通过《铸币法案》"],"4-1":["愚人节","1568|荷兰独立战争开始","1906|中国京汉铁路全线通车","1938|美国通用动力公司发明荧光灯"],"5-31":["","1936|中国全国各界救国联合会在上海成立","1961|美国批准使用口服避孕药","1961|非洲南部重要国家南非退出英联邦成立南非共和国"],"5-30":["","1925|约瑟夫·戈登·科茨任新西兰总理","1940|纳粹德国军队空袭巴黎","1968|法国发生反对戴高乐的全国抗议活动"],"5-29":["","1453|君士坦丁堡被穆罕默德二世率领的军队攻陷","1660|英国由共和制恢复为君主制","1977|毛主席纪念堂全部建成"],"5-28":["","1503|英格兰和苏格兰签订永远和平条约","1871|巴黎公社解体","1937|内维尔·张伯伦任英国首相"],"5-27":["","1841|第一次鸦片战争《广州和约》签订","1905|马相伯创立复旦大学前身复旦公学","1919|美国海军NC-4型水上飞机首次横渡大西洋成功"],"5-26":["","479|刘宋顺帝刘准让帝位于萧道成","1841|第一次鸦片战争英军首次进攻广州城","1896|美国记者查尔斯·道创造的股票指数道琼斯指数首次发布"],"5-25":["","1787|费城制宪会议召开","1915|袁世凯签订不平等条约“二十一条”","1946|阿卜杜拉一世当选约旦国王，约旦独立"],"5-24":["","1844|萨缪尔·摩尔斯试验成功世界上第一份电报","1883|美国悬索桥纽约布鲁克林大桥通车","1935|中国工农红军在长征中强渡大渡河"],"5-23":["","1618|布拉格第二次掷出窗外事件爆发","1915|意大利在向奥匈帝国宣战后加入协约国","1949|德意志联邦共和国成立"],"5-22":["","1762|七年战争瑞典和普鲁士签订汉堡条约","1882|朝鲜王朝与美国签订《朝美修好条约》","1907|黄冈起义爆发"],"5-21":["","613|隋炀帝渡辽水再击高丽","1358|法国农民起义“扎克雷起义”爆发","1884|美国自由女神像安装竣工"],"5-20":["","325|第一次尼西亚公会议举行","1631|马格德堡战役天主教军队占领城市","1862|美国总统林肯签署《宅地法》"],"5-19":["国际博物馆日","1649|英国残余议会宣布废除君主制和上议院","1798|拿破仑率法国军队远征埃及","1922|苏联儿童共产主义组织列宁少年先锋队成立"],"5-18":["","1765|加拿大蒙特利尔发生大火灾","1804|拿破仑·波拿巴称帝，建立法兰西第一帝国","1869|虾夷共和国被日本所灭"],"5-17":["","1846|阿道夫·萨克斯为萨克斯管取得发明专利","1861|第一张彩色照片在苏格兰皇家学院展出","1865|《国际电报公约》签订，国际电报联盟成立"],"5-16":["","1941|《解放日报》在延安创刊","1947|第二次国共内战孟良崮战役结束","1958|美国第二通讯社合众国际社建成"],"5-15":["","1889|法国埃菲尔铁塔于世界博览会上正式对外开放","1918|鲁迅发表小说《狂人日记》","1948|以色列和阿拉伯国家之间的第一次中东战争爆发"],"5-14":["","1636|清太宗文皇帝皇太极改国号为清并称帝","1878|大久保利通被暗杀史称“纪尾井坂之变”","1940|荷兰向纳粹德国宣布投降"],"5-13":["","923|沙陀人李存勖在魏州称帝，史称后唐","1368|冯胜率领明朝军队占领元朝统治下的潼关","1846|美国向墨西哥宣战美墨战争正式开始"],"5-12":["","907|唐朝末代皇帝李柷宣布让位于朱温，唐朝灭亡","1797|拿破仑率领法国军队占领威尼斯共和国","1870|缅尼托巴加入加拿大"],"5-11":["","330|君士坦丁堡被定为罗马帝国的首都","1507|法国吞并意大利的热那亚","1949|以色列加入联合国"],"5-10":["","1294|元成宗铁穆耳登基称帝","1497|阿美利哥·维斯普西首航美洲","1871|《法兰克福条约》签订普法战争结束"],"5-9":["","1911|清朝政府颁布铁路国有化法令","1950|中国与瑞典建交","1960|美国批准出售避孕丸"],"5-8":["","1654|德国马德堡市进行马德堡半球实验","1853|太平天国开始北伐","1895|中日甲午战争结束，《马关条约》正式生效"],"5-7":["","1915|英国卢西塔尼亚号邮轮被击沉","1952|杰弗里·达默首先发表集成电路概念"],"5-6":["","1536|英国国王亨利八世下令翻译《圣经》","1757|布拉格战役普鲁士大败奥地利","1840|英国发行了世界上最早的邮票——黑便士邮票"],"5-5":["","1260|忽必烈成为蒙古帝国大汗","1922|中国共产主义青年团成立","1944|印度民族领袖甘地从狱中获释"],"5-4":["中国青年节","1918|孙中山辞去中华民国大元帅职务","1919|中国人民彻底的反帝反封建的爱国运动五四运动爆发","1973|中国、日本共同投资施工建设中日海底电缆"],"5-3":["","1492|意大利航海家哥伦布发现牙买加","1868|日本德川庆喜交出江户城，幕府统治时期结束","1927|华纳制片公司推出第一部有声片"],"5-2":["","1895|康有为率举人联名上书要求改革，史称“公车上书”","1945|中国第一部新歌剧《白毛女》上演","1989|匈牙利开放对奥地利的边界铁幕被打开了"],"5-1":["国际劳动节","280|三国时代正式结束","1834|奴隶制度在英国领土范围内被废除","1851|首届世界博览会万国工业博览会在伦敦开幕"],"6-30":["","1908|俄国贝加尔湖西北发生通古斯大爆炸","1953|中国第一次全国人口普查","1958|中国第一座实验性重水型原子反应堆并正式运转"],"6-29":["","1900|诺贝尔奖金基金会成立","1913|第二次巴尔干战争爆发","1949|南非开始实行种族隔离计划"],"6-28":["","1838|英国的维多利亚女王举行加冕典礼","1902|美国国会通过议案决定开凿巴拿马运河","1946|意大利废除君主制"],"6-27":["","1806|英国军队占领布宜诺斯艾利斯","1954|苏联第一个原子能发电厂发电","1967|世界首台电子式自动柜员机出现"],"6-26":["国际禁毒日","1918|德国军队使用大贝尔塔炮轰击巴黎","1945|苏联斯大林获“苏联英雄”称号","1959|圣劳伦斯河通海航道正式开放"],"6-25":["全国土地日","1866|左宗棠奏设立中国最早的海军学校","1942|英军出动一千架飞机轰炸不来梅","1950|朝鲜战争全面爆发"],"6-24":["","1901|毕加索作品首次在巴黎展出","1991|中国首座脉冲反应堆建成","1994|英国医学家发现海湾战争综合症病因"],"6-23":["国际奥林匹克日","1650|神圣罗马帝国和瑞典签订纽伦保和约","1887|加拿大国家公园落基山脉公园正式成立","1894|国际奥林匹克委员会在巴黎宣布成立"],"6-22":["","1848|法国六月起义爆发","1993|“银河全数字仿真·II”计算机通过国家鉴定"],"6-21":["","1900|庚子国变爆发，清廷向列强宣战","1990|伊朗西北部地区发生的里氏7.3级强烈地震","2000|中国电子商务协会正式成立"],"6-20":["世界难民日","1409|十三陵开始在北京市昌平区天寿山麓建造","1549|英国罗伯特·凯特起义爆发","1990|亚洲最大汽车试验场在襄樊建成"],"6-19":["","1862|美国总统林肯签署禁止奴隶制法律","1867|马西米连诺一世被处决","1885|自由女神塑像从法国运抵纽约"],"6-18":["","1812|美国第二次独立战争爆发","1815|拿破仑率领的法国军队在滑铁卢战役中被击败","1858|中国与美国签订不平等条约《中美天津条约》"],"6-17":["世界防治荒漠化和干旱日","1775|美国独立战争的重要战役班克山战役爆发","1915|土耳其屠杀大批亚美尼亚人","1944|欧洲国家、北欧五国之一的冰岛共和国成立"],"6-16":["","1779|西班牙对英国宣战并围攻直布罗陀","1903|亨利·福特创立福特汽车公司","1944|美国B前29轰炸机空袭日本本土九州岛"],"6-15":["","1389|奥斯曼帝国和塞尔维亚之间的科索沃战役爆发","1667|人类历史上首次输血治疗在法国进行","1991|皮纳图博火山喷发"],"6-14":["","1776|美国大陆会议将星条旗定为美国国旗","1943|英军攻克西西里的三个岛屿","1952|美国建造出世界第一艘原子动力潜艇"],"6-13":["","1858|中国与俄国签订不平等条约《中俄天津条约》","1975|英国通货膨胀率创欧洲最高","1978|以色列从黎巴嫩撤军"],"6-12":["","1965|中国首例人造心脏瓣膜手术成功","1980|纽约80多万市民参加反核示威","1992|中国研制出汉字掌上型微电脑"],"6-11":["","1898|光绪下“明定国是”诏书 戊戌变法开始","1937|数名苏联红军高级将领被以叛国罪名处决","1955|法国勒芒24小时耐力赛发生惨剧，85人死亡"],"6-10":["","1907|卢米埃尔兄弟发明彩色照片制作工艺","1909|美国轮船首先使用求救信号SOS","1943|鄂西战役结束"],"6-9":["","1881|唐山至胥各庄运煤铁路建成","1894|唐老鸭在迪士尼动画片中首次亮相","1975|中国与菲律宾建交"],"6-8":["","1529|中世纪的一次重大宗教战争卡佩尔战争爆发","1824|加拿大批准第一个专利","1867|普鲁士军队吞并荷尔斯泰因公国"],"6-7":["","1742|哥德巴赫猜想被提出","1905|挪威宣布成为主权独立的国家","1914|第一艘货船通过巴拿马运河"],"6-6":["","1660|瑞典和丹麦在哥本哈根结束两国战争","1683|英国牛津大学阿什莫尔博物馆建立","1981|中国农学家袁隆平荣获中国第一个特等发明奖"],"6-5":["世界环境保护日","1644|清朝入主中原","1967|第三次中东战争爆发","1972|第一次联合国人类环境会议在瑞典召开"],"6-4":["","1942|中途岛海战爆发","1982|以色列轰炸黎巴嫩首都贝鲁特","1990|美国首次实行安乐死"],"6-3":["","1839|林则徐在虎门公开销毁鸦片，史称虎门销烟","1935|诺曼底号客轮创横越大西洋速度纪录","1990|十五国集团首脑会议闭幕"],"6-2":["","1896|马可尼获得他发明的无线电技术的专利","1942|中美签署《中美租借协定》","2003|欧洲航天局首个火星探测器火星快车号升空"],"6-1":["国际儿童节","1812|美国总统麦迪逊要求国会同意对英国宣战","1831|詹姆斯·克拉克·罗斯发现北磁极","1957|中央气象局开始每日公布各地天气预报"],"7-31":["","1891|爱迪生申请到电影摄影机的专利权","1911|同盟会中部总会成立","1958|赫鲁晓夫秘密访华"],"7-30":["","1932|中国首次参加奥运会","1972|长沙市郊马王堆汉墓女尸出土","2009|中国和平统一促进会香港总会成立"],"7-29":["","1948|伦敦奥运会开幕","1983|葛洲坝二江水电站建成","1984|许海峰为中国赢得第一枚奥运金牌"],"7-28":["","1830|法国七月革命爆发","1914|第一次世界大战开始","1976|中国河北省唐山市发生唐山大地震"],"7-27":["","1921|胰岛素分离成功","1949|世界第一架喷气式客机试飞","1953|《朝鲜停战协定》在板门店签订"],"7-26":["","1887|波兰人柴门霍夫开始创立世界语","1953|古巴爆发七·二六运动","1954|中国首批国产飞机试飞"],"7-25":["","1863|重庆教案发生","1894|甲午中日战争爆发","1946|比基尼泳装首次亮相"],"7-24":["","1878|中国开平矿务局开局","1923|洛桑条约签署","1938|武汉会战拉开帷幕"],"7-23":["","1881|国际体操联合会在比利时列日市成立","1921|中国共产党第一次全国代表大会召开","1956|贵州黔东南苗族侗族自治州成立"],"7-22":["","1928|彭德怀发动平江起义","1994|首届宋庆龄奖学金颁奖","1997|法国夏悠宫大火"],"7-21":["","1917|克伦斯基出任俄国总理并组阁","1970|埃及阿斯旺水坝竣工","1990|中国与沙特阿拉伯建交"],"7-20":["","1847|上海发生徐家汇教案","1969|人类实现首次登月","1974|土耳其军队侵入塞浦路斯"],"7-19":["","1870|普法战争爆发","1952|第15届奥运会在芬兰赫尔辛基举行","1958|中国与柬埔寨建交"],"7-18":["","1936|西班牙内战爆发","1955|第一座迪士尼乐园正式向公众开放","1956|中国政府宽释第二批日本战犯"],"7-17":["","1402|明成祖朱棣在南京登基，年号永乐","1917|俄国发生七月流血事件","1942|斯大林格勒会战爆发"],"7-16":["","1940|不列颠空战开始","1945|美国成功试爆世界上第一颗原子弹","1969|阿波罗11号宇宙飞船发射升空"],"7-15":["","756|马嵬驿之变","1876|第一国际解散","1918|第二次马恩河战役开始"],"7-14":["","1789|巴黎人民攻克巴士底狱，法国大革命爆发","1889|第二国际宣告成立","1916|军务院撤销护国战争结束"],"7-13":["","1930|第一届世界杯在乌拉圭开幕","1953|抗美援朝金城战役打响","1956|中国第一批解放牌汽车试制成功"],"7-12":["","208|赤壁之战爆发","1913|孙中山讨伐袁世凯发动“二次革命”","1917|溥仪复辟帝制结束"],"7-11":["中国航海日","1405|明成祖朱棣命郑和从太仓的刘家港起锚下西洋","1962|人造卫星首次播送全球电视","1979|美国“天空实验室”烧毁"],"7-10":["","420|东晋大将刘裕取代东晋政权自立为王，史称南朝宋","1913|俄国向保加利亚宣战","1929|张学良武力接管中东铁路中苏断绝外交"],"7-9":["","1905|中国第一部影片《定军山》开始拍摄","1926|北伐战争开始","1938|三民主义青年团成立"],"7-8":["","1889|美国道·琼斯公司创办的《华尔街日报》首日发行","1914|中华革命党成立","1948|美国空军正式允许女性士兵加入"],"7-7":["","1918|英国海军在一战中炮击伊斯坦布尔","1937|日军在宛平发动侵华战争七七事变","1941|美军接管冰岛"],"7-6":["","1785|美元被选为美国的法定货币","1935|中日签订《何梅协定》","1975|科摩罗伊斯兰共和国独立"],"7-5":["","1687|牛顿发表《自然哲学的数学原理》","1811|委内瑞拉独立","1943|苏联与德国法西斯军队库尔斯克战役开始"],"7-4":["","1054|中国天文学家观测到金牛座的超新星爆发","1776|在从英国独立后的北美大陆上，美利坚合众国正式建立","1904|中国历史上最后一次科举考试"],"7-3":["","1844|大海雀灭绝","1876|中国第一条铁路淞沪铁路正式通车运营","1898|京师大学堂成立"],"7-2":["","626|唐太宗李世民发动玄武门之变杀太子李建成","1778|法国哲学家、作家、教育家卢梭逝世","1901|齐柏林设计的人类第一艘飞艇首航成功"],"7-1":["建党节","1911|波兰化学家C.丰克发现维生素并命名","1921|中国共产党的成立纪念日","1967|《布鲁塞尔条约》正式生效"],"8-31":["","1848|法国数学家勒维列计算出海王星运行轨道","1945|罗伯特·孟席斯创建澳大利亚自由党","1993|中国最大海上油田绥中36—1油田投产"],"8-30":["","1956|毛泽东发表“球籍论”","1958|中国第一座原子反应堆回旋加速器开始运转","1982|苏联发射核动力海洋监视卫星"],"8-29":["","1831|法拉第发现电磁感应定律","1842|中国签订近代第一个不平等条约《南京条约》","1885|第一辆摩托车在德国问世"],"8-28":["","1963|马丁·路德·金发表演讲《我有一个梦》","1981|个人计算机进入办公室和家庭","2001|反种族主义大会非政府组织论坛在南非举行"],"8-27":["","1875|镓元素被发现","1883|荷属东印度群岛上火山爆发引起海啸","1896|英桑战争爆发"],"8-26":["","1768|詹姆斯·库克率领皇家努力号帆船开始远征","1920|美国妇女获得选举权","1972|第20届奥林匹克运动会在慕尼黑开幕"],"8-25":["","1667|清朝康熙帝在太和殿举行亲政典礼","1960|1960年罗马奥运会开幕","2005|飓风卡特里娜袭击美国"],"8-24":["","79|庞贝古城毁于维苏威火山大爆发","1973|中国共产党第十次全国代表大会召开","1995|微软正式发行Windows 95作业系统"],"8-23":["","1884|法国舰队袭击福建水师，马尾海战爆发","1913|美人鱼铜像被安置到丹麦首都哥本哈根","1944|罗马尼亚起义爆发"],"8-22":["","1864|16个欧洲国家签署首份《日内瓦公约》","1937|中共中央在陕北洛川召开洛川会议决定把工作重心放在战区和敌后","1989|第一个海王星光环被发现"],"8-21":["","1609|人类第一架天文望远镜诞生","1937|中苏签订《中苏互不侵犯条约》","1959|美国正式宣布夏威夷为第五十个州"],"8-20":["","1940|八路军发动“百团大战”","1958|世界第一袋方便面“鸡汁面”问世","1960|塞内加尔共和国成立"],"8-19":["","1772|瑞典国王古斯塔夫三世发动政变夺取权力","1985|北回归线标志塔在广州落成","1991|“八一九事件”，苏联八月政变"],"8-18":["","1527|法军占领意大利的帕维亚和热那亚","1683|施琅率清军光复台湾，台湾重回中国","1868|法国天文学家皮埃尔·让森首次发现氦元素"],"8-17":["","1978|三名美国人驾驶气球首次横渡大西洋","1982|PHILIPS公司推出了世界上第一片CD","1982|中美发表《八一七公报》"],"8-16":["","1449|多米诺骨牌在意大利出现","1743|拳击冠军杰克·布劳顿首次制定了拳击规则","1819|彼得卢惨案发生"],"8-15":["","1248|神圣罗马帝国的科隆大教堂举行奠基典礼","1914|巴拿马运河通航","1945|日本宣布无条件投降，第二次世界大战宣告结束"],"8-14":["","1900|八国联军攻陷北京","1941|《大西洋宪章》正式公布","1992|长征二号火箭发射澳星成功"],"8-13":["国际左撇子日","1519|西班牙军队攻陷特诺奇蒂特兰","1704|率领联军击败法国和巴伐利亚联军","1912|人类首次发现癌细胞"],"8-12":["","1908|“t型”福特牌汽车问世","1981|首款个人电脑IBM5150正式推出","2000|俄罗斯核潜艇库尔斯克号沉没北冰洋"],"8-11":["","1935|纳粹冲锋队举行大规模示威","1945|中国第一次使用“解放军”名称","1998|英美两大石油巨擘合并"],"8-10":["","843|凡尔登条约签订，法兰克帝国一分为三","1918|段祺瑞改革币制","1990|麦哲伦号太空探测器进入金星轨道"],"8-9":["","1173|意大利比萨斜塔破土动工","1897|国际数学家大会在瑞士苏黎世召开","1945|美国在长崎投下原子弹"],"8-8":["","1900|俄国全面入侵中国东北，爆发庚子事变","1974|美国总统尼克松因水门事件辞职","2008|第29届夏季奥林匹克运动会在北京开幕"],"8-7":["","1919|孙中山辞去政务总裁一职","1984|中国国家女子排球队在洛杉矶奥运会上获得冠军","2010|中国甘肃省舟曲县发生特大泥石流灾害"],"8-6":["","1399|燕王朱棣起兵北平，发动靖难之役","1932|威尼斯国际电影节创办","1945|美国在日本广岛投掷原子弹"],"8-5":["","1919|凯末尔领导的土耳其民族主义运动爆发","1921|首辆无人驾驶无线电操纵汽车在美国试验成功","1949|厄瓜多尔发生里氏6.8级地震，约6000人死亡"],"8-4":["","70|罗马帝国军队毁掉第二圣殿","1704|英国军队占领西班牙的直布罗陀","1789|法国废除封建制度"],"8-3":["","1492|哥伦布首次远航","1956|电影《巴黎圣母院》公映","1958|冷战时期，美国核潜艇鹦鹉螺号首艘船只到达北极点"],"8-2":["","1914|第一次世界大战全面爆发","1934|希特勒继任德国总统","1936|抗日女英雄赵一曼英勇就义"],"8-1":["建军节","1774|约瑟夫·普里斯特利发现氧气","1914|德国向俄国宣战","1920|印度“圣雄”甘地为反抗殖民统治发起非暴力不合作运动"],"9-30":["","1862|德国首任宰相俾斯麦实行“铁血政策”","1911|意大利土耳其争夺的黎波里","1941|第二次世界大战，莫斯科保卫战开始"],"9-29":["","1364|英国军队在欧赖战役中击败法国军队","1860|第二次鸦片战争中，咸丰帝逃离圆明园","1911|意土战争爆发"],"9-28":["世界狂犬病日","189|董卓废少帝刘辩，立陈留王刘协为帝","1106|坦什布赖战役爆发","1867|多伦多成为加拿大首都"],"9-27":["世界旅游日","1529|鄂图曼帝国军队进行维也纳之围","1821|墨西哥从西班牙治下获得独立","1825|第一条蒸汽火车线路在英国开始运营"],"9-26":["","1580|探险家法兰西斯·德瑞克完成环球航海旅行"],"9-25":["","1924|杭州雷峰塔倒坍","1937|抗日战争中，平型关大捷，中方取得第一次完胜","1957|美国民权运动，小石城事件"],"9-24":["","1529|奥斯曼帝国军队包围维也纳","1852|蒸汽机推进的飞艇试飞成功","1920|亚美尼亚民主共和国对土耳其宣战，土亚战争爆发"],"9-23":["","1831|法拉第发明发电机","1879|第一个助听器被发明出来","1899|胶济铁路从青岛正式动工"],"9-22":["世界无车日","904|朱温派人弑杀唐昭宗","1927|塞拉利昂宣布废除奴隶制","1980|两伊战争爆发"],"9-21":["","1069|宋神宗采用王安石新法，实行青苗法","1776|纽约大火，城市大部分被毁","1898|慈禧太后发动政变，戊戌变法结束"],"9-20":["","1863|南北战争的奇卡牟加战役结束","1870|普法战争，普鲁士军包围巴黎","1946|首届戛纳国际电影节在法国戛纳举行"],"9-19":["","1944|苏联和芬兰签署停火协议","1952|美国政府禁止卓别林再进入美国境内","1957|美国进行第一次地下核试验"],"9-18":["世界水监测日","1839|反谷物法同盟成立","1924|中国国民党发表《北伐宣言》","1931|中国抗日战争的开端九一八事变爆发"],"9-17":["","1176|密列奥塞法隆战役爆发","1926|冯玉祥五原誓师，加入北伐","1939|第二次世界大战，华沙保卫战展开"],"9-16":["","1908|美国通用汽车公司成立","1932|日军在中国抚顺制造了平顶山惨案","1948|国共内战，“济南战役”开始"],"9-15":["","1924|第二次直奉战争爆发","1932|日本正式承认“伪满洲国”","1956|中国共产党第八次全国代表大会开幕"],"9-14":["","1368|元朝退出中原，北元开始","1812|俄国军队火烧莫斯科以阻挡拿破仑·波拿巴入侵","1847|美军中将温菲尔德·斯科特占领墨西哥城"],"9-13":["","1229|窝阔台登基，成为蒙古帝国大汗","1510|明朝宦官刘瑾谋反事发","1847|美墨战争美国军队占领墨西哥城"],"9-12":["","1745|瑞典商船哥德堡号在哥德堡外海沉没","1913|熊克武放弃重庆，“二次革命”失败","1948|辽沈战役爆发"],"9-11":["","9|条顿堡森林战役结束","1919|美国入侵洪都拉斯","1990|香港红磡发生燃烧弹纵火案"],"9-10":["教师节","1945|中国国共两党首次军事冲突“上党战役”开始"],"9-9":["","1513|苏格兰国王詹姆斯四世逝世","1850|加利福尼亚州加入美国","1892|木卫五被发现"],"9-8":["国际扫盲日","1944|二战中，德国向英国首次发射V2火箭","1997|海地发生特大海难","1998|澳门发生连环爆炸案"],"9-7":["","1298|《马可·波罗行记》著成","1689|中俄签订界定两国边界的《尼布楚条约》","1901|中国清朝政府被迫签订《辛丑条约》"],"9-6":["","1885|东鲁米利亚脱离奥斯曼帝国","1937|陕甘宁边区政府成立","1939|二战，南非向德国宣战"],"9-5":["","917|刘龚称帝，建立南汉","1914|马恩河会战开始","1926|英军炮舰炮击万县，史称“万县惨案”"],"9-4":["","476|西罗马帝国灭亡","1781|洛杉矶建城","1905|中国第一条自主建设的干线铁路京张铁路开工"],"9-3":["","1856|美国建筑师路易斯·沙利文出生","1926|北伐军在武汉、南昌两地展开攻城战","1939|英、法、新西兰、澳大利亚向德国宣战"],"9-2":["","1666|英国伦敦圣保罗大教堂大片建筑发生火灾","1792|法国大革命，九月大屠杀开始","1856|天京事变在南京爆发"],"9-1":["","1917|孙中山被非常国会选为军政府大元帅","1923|日本发生关东大地震","1939|第二次世界大战在欧洲爆发"],"10-31":["世界城市日","1813|莱茵联邦正式解体","1918|奥匈帝国解体","1922|贝尼托·墨索里尼组织内阁，被任命为意大利总理"],"10-30":["","637|阿拉伯帝国占领安条克","1905|俄国沙皇尼古拉二世颁布俄国首部宪法","1918|第一次世界大战奥斯曼帝国投降"],"10-29":["","1863|红十字国际委员会成立","1888|关于苏伊士运河的《君士坦丁堡公约》签订","1922|墨索里尼法西斯分子抵达罗马"],"10-28":["","1886|自由女神像揭幕仪式","1918|捷克斯洛伐克共和国成立","1965|美国圣路易弧形拱门竣工"],"10-27":["","1275|阿姆斯特丹建城","1810|美国吞并佛罗里达州","1927|中国共产党创建井冈山革命根据地"],"10-26":["","1795|法国大革命中，五人督政府成立","1905|瑞典承认挪威独立","1951|英国大选，保守党击败工党，温斯顿·丘吉尔再任首相"],"10-25":["","1825|伊利运河落成","1931|美国纽约乔治·华盛顿大桥通车","1952|北京航空航天大学成立"],"10-24":["","1860|清政府与英国在北京签订《中英北京条约》","1901|伊斯曼和柯达公司联合生产柯达相机","1923|张作霖创办的东北大学正式开学"],"10-23":["","1922|开滦煤矿工人大罢工","1942|第二次世界大战北非战场上，阿拉曼战役开始","1956|匈牙利十月事件爆发"],"10-22":["","1383|葡萄牙爆发内战","1575|阿瓜斯卡连特斯建城","1836|山姆·休斯顿就任得克萨斯共和国首任总统"],"10-21":["","1520|麦哲伦发现麦哲伦海峡","1805|英国在特拉法尔加海战中战胜法国","1854|英国护士南丁格尔远赴克里米亚战场"],"10-20":["","1548|玻利维亚首都拉巴斯建成","1740|玛丽娅·特蕾莎成为奥地利首位女大公","1853|克里米亚战争爆发"],"10-19":["","1813|拿破仑在莱比锡会战中惨败","1893|上海机器织布局失火焚毁","1943|人类首次成功分离出链霉素"],"10-18":["世界水监测日","1867|美国获得阿拉斯加","1922|英国广播公司正式成立","1945|纽伦堡军事法庭首次审判开始"],"10-17":["","1904|张伯苓创办天津南开中学","1907|梁启超等人在东京发起成立政闻社","1919|马德里地铁由国王阿方素十三世开幕"],"10-16":["世界粮食日","1806|俄土战争再起","1813|莱比锡会战爆发","1846|人类首次公开使用乙醚止痛"],"10-15":["国际盲人节","1946|德国纳粹二号人物赫尔曼·戈林服毒自杀","1948|中国人民解放军攻克锦州","1957|中国第一座跨长江大桥——武汉长江大桥通车"],"10-14":["世界标准日","1851|英国路透社正式在伦敦开业","1854|曾国藩率湘军击败太平天国军队，占领武昌","1939|英国军舰\"皇家橡树号\"被击沉"],"10-13":["","1773|首次发现具有螺旋结构的星系M51","1815|英国占领大西洋上的阿森松岛","1884|格林尼治时间正式被采用为国际标准时间"],"10-12":["世界关节炎日","1492|西班牙独立","1810|首届慕尼黑啤酒节举行","1968|1968年墨西哥城奥运会正式开幕"],"10-11":["","1899|第二次布尔战争爆发","1900|英国首相丘吉尔首次进入英国政坛","1911|湖北军政府成立，黎元洪就任都督"],"10-10":["辛亥革命纪念日","1846|海王星的卫星海卫一被发现","1911|辛亥革命爆发","1925|故宫首次对外开放"],"10-9":["","1604|开普勒超新星首次被人发现","1874|万国邮政联盟在瑞士伯尔尼成立","1912|第一次巴尔干战争爆发"],"10-8":["全国高血压日","1600|世界上最古老的共和立宪国家圣马力诺正式通过宪法","1843|清政府与英国签订《虎门条约》","1856|英国制造“亚罗号事件”"],"10-7":["","1913|亨利·福特建立了第一条装配线","1936|红军三大主力胜利会师，长征结束","1949|德意志民主共和国成立"],"10-6":["","1860|英法联军占领圆明园","1928|蒋介石就任中华民国国民政府主席","1949|中国与匈牙利建交"],"10-5":["","1793|法国大革命期间废除了基督教","1925|洛迦诺会议召开","1958|法兰西第五共和国成立"],"10-4":["世界动物日","1725|罗萨里奥在阿根廷建立","1853|克里米亚战争奥斯曼帝国向俄罗斯宣战","1883|第一列东方快车从法国巴黎出发"],"10-3":["世界住房日","1877|李鸿章筹办开平矿务局","1945|世界工会联合会在法国巴黎正式成立","1995|马其顿总统格利戈罗夫遇刺受伤"],"10-2":["","1889|第一届美洲国家组织会议举行","1909|中国第一条自主建设铁路京张铁路正式通车","1924|《日内瓦议定书》通过"],"10-1":["国庆节","1869|奥地利发行世界首封邮政明信片","1949|中华人民共和国开国大典在天安门举行","2000|悉尼奥运会闭幕"],"11-30":["","1621|奢安之乱发生","1939|苏联红军越过芬兰边界，冬季战争爆发","1940|日本政府宣布承认汪伪国民政府"],"11-29":["","1940|二战中，纳粹德国飞机开始轰炸伦敦","1948|平津战役爆发","1951|美国进行了第一次地下原子弹爆破试验"],"11-28":["","936|石敬瑭被辽太宗册封为后晋皇帝","1990|撒切尔夫人出任新一任英国首相","1991|香港政府强制收楼清拆九龙寨城"],"11-27":["","25|东汉光武帝刘秀定都于雒阳","1926|印度尼西亚共产党发动起义","1949|重庆“11.27”大屠杀发生"],"11-26":["","1580|法国第七次宗教战争结束","1916|上海江南造船厂全体工人罢工","1965|法国发射该国的第一枚人造卫星"],"11-25":["","1758|英国占领塞内加尔","1936|德日代表在柏林签订《反共产国际协定》","1975|苏里南共和国宣告独立"],"11-24":["","1650|清朝军队攻陷广州，展开“广州大屠杀”","1966|保加利亚一架客机在布拉迪斯拉发坠毁","1992|中国南方航空3943班机在广西阳朔县坠毁"],"11-23":["","1936|七君子事件在上海发生","2010|韩国发生延坪岛炮击事件"],"11-22":["","1076|北宋政治家、文学家王安石第二次罢相","1894|日军占领中国旅顺","1902|尚未完工的纽约威廉斯堡大桥起火"],"11-21":["","1783|孟格菲兄弟进行了第一次载人热气球飞行","1877|爱迪生宣布发明留声机","1894|在中日甲午战争中，开始了旅顺大屠杀"],"11-20":["","284|戴克里先被罗马军队推举为执政官","762|安史之乱，唐朝军队收复洛阳","1917|一战，康布雷战役开始"],"11-19":["","1935|红二军团和红六军团开始长征","1977|台湾中坜事件发生","1984|墨西哥城石油气大爆炸，500余人丧生"],"11-18":["","763|吐蕃军入长安","1067|司马光初进读通志，赐名《资治通鉴》","1918|拉脱维亚宣告独立"],"11-17":["国际大学生节","1727|隆科多被以大罪五十永远禁锢","1843|根据《南京条约》，上海开埠","1869|贯通地中海与红海的苏伊士运河正式通航"],"11-16":["国际包容日","1161|唐岛之战爆发","1904|约翰·弗莱明发明真空管","1957|中国运载火箭技术研究院在北京成立"],"11-15":["","1864|美国南北战争，威廉·谢尔曼向大海进军","1971|美国英特尔公司发布了微处理器4004","1983|北塞浦路斯土耳其共和国成立"],"11-14":["","757|安史之乱，郭子仪收复西京","1911|摩洛哥危机结束","1965|在越南战争中，德浪河谷战役爆发"],"11-13":["","1775|美国独立战争，大陆军进攻蒙特利尔","1929|嘎达梅林起义","1985|以色列爆发严重的政府危机"],"11-12":["","1035|丹麦和英国国王克努特大帝去世","1937|淞沪会战结束","1942|太平洋战争中，瓜达尔卡纳尔海战爆发"],"11-11":["","1572|丹麦人第谷·布拉赫第谷超新星","1861|咸丰皇帝逝世，爱新觉罗·载淳登基","1918|第一次世界大战结束"],"11-10":["","1520|斯德哥尔摩惨案","1942|苏联斯大林格勒守军反攻，突破德军封锁","1945|泗水之战，印尼民族主义者反抗英军"],"11-9":["","1799|拿破仑发动雾月政变","1938|“水晶之夜”事件发生","1982|法国试制成功中子弹"],"11-8":["","1895|德国物理学家威廉·康拉德·伦琴首次发现X射线","1901|中华人民共和国十大元帅之一徐向前出生","1923|啤酒馆暴动"],"11-7":["","1914|一战，驻守青岛的德军向日军投降","1917|十月革命爆发","1918|德国慕尼黑爆发起义"],"11-6":["","1913|甘地在南非领导一次游行时被捕","1936|西班牙内战，马德里保卫战开始","1948|淮海战役爆发"],"11-5":["","1688|光荣革命爆发","1924|冯玉祥将清朝末代皇帝爱新觉罗·溥仪驱逐出紫禁城","1989|亚太经济合作组织成立"],"11-4":["","1780|图帕克·阿马鲁发动反对西班牙殖民当局的起义","1931|江桥抗战开始","1933|光纤通讯之父高锟出生"],"11-3":["","1839|英军挑衅，中英展开“穿鼻之战”","1918|德国基尔水兵起义","1964|蓝田人头盖骨发现"],"11-2":["","1914|俄国正式对土耳其宣战","1948|辽沈战役辽沈战役结束，东北全境“获得解放”","1948|杜鲁门成功连任美国总统"],"11-1":["","1922|凯末尔宣布废除苏丹制","1927|广州工人游行示威","1952|美国进行第一颗氢弹试验"],"12-31":["","1600|英国东印度公司成立","1953|周恩来提出和平共处五项原则"],"12-30":["","1918|德国共产党成立","1922|苏维埃社会主义共和国联盟成立","1945|中国民主促进会成立"],"12-29":["","1892|托马斯·爱迪生拿到收音机的专利","1911|孙中山当选为临时大总统","1928|张学良 东北易帜"],"12-28":["","1867|美国对中途岛提出领土要求","1885|印度国民大会党成立","1929|古田会议召开"],"12-27":["","1933|中国著名剧作家曹禺创作话剧《雷雨》","1945|国际货币基金组织成立","1947|希腊政府解散希腊共产党"],"12-26":["","1898|居里夫人发现镭","1916|蔡元培就任国立北京大学校长","1941|第二次世界大战中，美国宣布马尼拉是不设防城市"],"12-25":["圣诞节","1758|哈雷彗星第一次在人们预言的时间里出现","1915|蔡锷组织护国军，讨袁战争开始，又称“护国运动”","1946|国民大会通过《中华民国宪法》"],"12-24":["","1825|俄国十二月党人起义失败","1924|阿尔巴尼亚宣布成立共和国","1935|著名女作家萧红出版《生死场》轰动上海文坛"],"12-23":["","208|周瑜火烧赤壁","1872|李鸿章奏请试办轮船招商局","1995|太阳圣殿教在法国制造惨案"],"12-22":["","1808|贝多芬第五交响曲在维也纳剧院首演","1968|毛泽东号召知识青年上山下乡","1989|罗马尼亚内战爆发"],"12-21":["国际篮球日","1908|阿拉伯国家最早创办的大学——开罗大学成立","1954|我国首次提出“实现四个现代化”","1973|阿拉伯、以色列首次和平会议在日内瓦举行"],"12-20":["","753|唐代高僧鉴真东渡日本","1958|中国与阿尔及利亚建交","1999|澳门回归，设立澳门特别行政区"],"12-19":["","1280|元朝颁行著名天文学家郭守敬的《授时历》","1955|中国中医科学院成立","1984|《中英关于香港问题的联合声明》签字"],"12-18":["国际移徙者日","1865|美国废除奴隶制","1939|昆仑关战役开始，中国军队击败日本军队","1969|英国废除死刑"],"12-17":["","1888|清政府北洋海军正式成军","1902|京师大学堂正式开学","1903|飞机发明者莱特兄弟的第一架飞机试飞成功"],"12-16":["","755|安史之乱爆发","1773|波士顿倾茶事件发生","1890|人类第一次利用血清注射治疗疾病获得成功"],"12-15":["","1901|马可尼发明无线电","1944|美国建立五星上将军衔","1949|中国人民外交学会成立"],"12-14":["","1408|世界著名百科全书《永乐大典》历时5年完工","1825|俄国发生十二月党人起义","1900|德国物理学家普朗克首创量子论"],"12-13":["","1937|日军攻入南京，南京大屠杀开始","1971|美、法总统发表联合公报宣布美元贬值","1974|马耳他宣布成为共和国"],"12-12":["","1642|荷兰航海家亚伯·塔斯曼发现新西兰","1936|抗日将领张学良、杨虎城发动“西安事变”","1963|肯尼亚独立"],"12-11":["","1981|中国首次举办托福考试","1994|俄罗斯解除车臣非法武装恐怖组织","1996|超级计算机问世"],"12-10":["世界人权日","1901|诺贝尔奖金设立","1948|《世界人权宣言》通过并发表","1988|联合国维和部队获诺贝尔和平奖"],"12-9":["","1935|一二·九运动爆发","1958|三门峡黄河大坝截流工程结束","1961|坦噶尼喀宣布独立"],"12-8":["","1958|全非人民代表大会在阿克拉开幕","1971|中国与冰岛建交","1974|希腊举行全民公决，最终决定废除君主制"],"12-7":["国际民航日","1889|第一个充气轮胎受专利保护","1916|劳合·乔治出任英国首相","1941|日本偷袭珍珠港"],"12-6":["","1877|《华盛顿邮报》开始出版","1877|发明大王爱迪生展出世界上第一台留声机","1905|探险家阿蒙森探明地球磁极"],"12-5":["国际志愿者日","1492|欧洲航海家哥伦布率领船队首次在海地岛登陆","1757|普鲁士与奥匈帝国间的洛伊滕之战爆发","1979|联合国《关于月球的协定》签定"],"12-4":["国家宪法日","1906|萍浏醴起义发生","1931|巴金完成长篇小说《家》","1935|美国拉什莫尔山国家纪念碑开始动工兴建"],"12-3":["","1953|冷冻精子进行人工授精首获成功","1982|联合国通过《关于残疾人的世界行动纲领》","1990|中国历史上最大的字典《汉语大字典》出版"],"12-2":["","1869|美国华盛顿州的港口城市西雅图市建立","1908|末代皇帝溥仪登基","1929|北京周口店发现北京猿人头盖骨"],"12-1":["世界艾滋病日","1878|美国白宫由电话发明人贝尔亲自安装首部电话","1927|蒋介石与宋美龄结婚","1937|南京保卫战开始"]};
+/* 近期要闻快照：键 YYYY-MM-DD，值 = 3 条关键新闻（离线可见；联网后自动补齐其它日期） */
+var NEWS_SEED={"2026-11-20":["教育部：2026 届全国普通高校毕业生规模预计 1270 万人，同比增加 29 万人","北大、复旦、上海交大等多所高校停供部分研究生宿舍，有校外主卧月租近 4000 元","欧盟 “限甲烷排放” 法规生效日期从 2027 年推迟至 2029 年，以保能源供应"],"2026-11-21":["2027 羊年纪念币 11 月 27 日发行：全套共 11 枚，其中金质纪念币 6 枚，银质纪念币 4 枚，铂质纪念币 1 枚","河北卢龙发现亚洲已知最古老岩石：距今 39.5 亿年，面积约 15 平方米","前 10 个月全国一般公共预算收入同比增长 4.9%，其中全国税收收入 16.26 万亿元，增长 6%"],"2026-11-22":["中央气象台：22 日起冷空气将影响我国中东部地区，局地降温 10℃，吉林局地暴雪","高铁 15 元盒饭要消失了？12306 回应：不同车次有所不同，15 元餐 “售完为止”","神舟二十四号任务完成最后一次全区合练，发射场做好发射前各项准备"],"2026-11-23":["部分 AI 大模型宣称经过中医类别医师资格考试测试，官方回应：未与任何大模型企业合作，亦未开展测评","中泰免签红利持续释放：昆明机场往来中泰出入境人员破 100 万人次","美国达美航空因系统故障，在亚特兰大国际机场有逾 360 架次航班出现延误"],"2026-11-24":["高校向学生发 Token：有大学每人每周送 1 亿 Token 的使用额度","上海地铁票价时隔 21 年调整，平均每人次提高 0.9 元，12 月 1 日执行","广州电动自行车新规 12 月 15 日起施行：部分路段工作日 8 时至 19 时禁行，部分路段全天 24 小时禁行"],"2026-11-25":["神舟二十四号飞船 11 月 25 日 8 时 18 分发射；巴基斯坦航天员将随神舟二十三号飞船返回","教育部拟出新规：教材价值导向有问题将立即停用，质量不高或更新不及时也将被淘汰","广州楼市 “卖旧买新” 新政策：扩大范围至六个区，并延长补贴期限"],"2026-11-26":["济滨高铁试运行：滨州到济南压缩至半小时，鲁北四地将告别无高铁历史","全球科技创新中心 100 强发布：中美上榜城市分别为 23 座和 26 座，占据全球一半；旧金山、纽约和北京居前三","新一轮冷空气来袭：北方多地降温显著，局地降温可达 10℃；南方将迎小阳春，部分地区最高温超 20℃，入冬或继续推迟"],"2026-11-27":["国际科技创新中心指数 2026 发布：北京首次跃升全球第二，上海、粤港澳大湾区稳居前十","美国批准马斯克旗下公司部署由最多 100 万颗卫星组成的星座，用于搭建太空数据中心","6G 要来了！三部委：到 2030 年建成覆盖完善、性能领先的新一代通信网"],"2026-11-28":["多地公布中小学食堂自营改革进展：一份 10 元餐，7 元变成学生碗里的肉蛋菜","统计局：前 10 个月全国规模以上工业企业利润增长 16.0%，高技术制造业引领作用凸显","《大额存单管理办法》公布：个人投资人认购大额存单起点降为不低于 10 万元，明年 3 月 21 日起施行"],"2026-11-29":["气象台：湖北、湖南、江西等地下周局部气温或回暖至 30℃，较常年同期偏高 10℃左右","多所高校打假 “同等学力申硕”：交费包过、不用上课、免试入学都是虚假宣传","神舟二十三号和神舟二十四号航天员完成在轨交接，3 名航天员将携 “神秘礼物” 返回地球"],"2026-11-30":["2027 年度国考公共科目笔试举行：270.4 万人参加考试，参考率约为 88.6%","海南推出 139 元高铁一日票：畅达环岛沿线 25 座车站，不限次数","马斯克再 “画大饼”：未来 SpaceX 市值将是全球经济规模 100 万倍"],"2026-12-01":["我国高等教育男女比例基本均衡：女研究生占全部研究生的 49.2%，普通本专科在校生中女生占比为 49.9%","“医保定额报销” 政策扩围：上海覆盖药品数量增至百种，江西更新超千个品规的医保支付标准","“厄尔尼诺” 进入强度峰值期，未来几天我国大部地区气温异常偏高，中东部大部偏高 2~5℃，南方大部偏高超 8℃"],"2026-12-02":["交通运输部：1 至 10 月新能源重卡市场渗透率达 39.8%，其中 10 月单月的渗透率已达 57%","“中餐” 申遗成功！我国列入联合国教科文组织非物质文化遗产名录、名册项目达 46 个，总数位居世界第一","中指研究院：前 11 月百强房企销售额 27730.7 亿元，同比降幅较前 10 个月收窄 0.4 个百分点，千亿房企减至 7 家"],"2026-12-03":["9 部门：到 2030 年将建成一批 “人工智能 + 城市治理” 标志性创新工程","法国科研团队成功培育出首例人造皮肤：可冷冻保存、即取即用，有望替代自体移植","秦始皇陵陪葬墓出土铁质鳞甲胸甲，或为中国目前已知最早的完整铁质鳞甲胸甲实例"],"2026-12-04":["2026 字节跳动奖学金名单公布：24 位青年研究者各获 20 万元，平均 25 岁，有本科生首次入选","世界经济论坛：预计到 2032 年，AI 将带来 1900 万个新岗位并淘汰 1800 万个岗位","朝鲜跆拳道申遗成功，成为朝鲜第 6 项人类非物质文化遗产，韩总统：遗憾没能共同申遗"],"2026-12-05":["今年中国电子竞技产业收入达 300.61 亿元，同比增长 2.49%；用户规模超 4.96 亿人，同比增长 0.26%","教育部：我国已建成世界上规模最大且有质量的基础教育体系，总体达到世界高收入国家平均水平","中国 3 件被盗文物从法国成功追回，包括一对罕见的带盖礼器青铜豆和一件青铜镈钟"],"2026-12-06":["世界最快高铁列车 CR450 动车组完成设计定型，标志着我国率先构建起时速 400 公里高速列车技术体系","11 月中国仓储指数为 51.4%，较上月回升 1.6 个百分点，时隔三个月重回扩张区间","11 月中国大宗商品价格指数为 131.9 点，同比上涨 15.5%"],"2026-12-07":["研究显示：今夏极端天气致欧洲经济活动损失 1120 亿欧元，系去年的约 2.6 倍","我国科研人员发布目前精度最高的 “地球重力图”，局部精度较此前国际最高水平最多提升约 37%","多个热门旅游城市酒店提前挂出 2027 年春节房价，有酒店标价从 459 元涨到 2589 元，涨幅达 5 倍"],"2026-12-08":["美国拟放宽商业火箭发射规定，目标到 2035 年实现每年 10000 次火箭发射","暴雪、寒潮等 4 预警齐发：江西、湖南、广西等局地降温可达 14 至 16℃；湖北、陕西、河南等地有暴雪","医保个人账户跨省共济全面支持跨省就医购药使用，覆盖所有省份、所有统筹地区"],"2026-12-09":["12 月出游淡季机票迎 “地板价”，多航线加上机建燃油都比高铁便宜","11 月我国新能源乘用车零售渗透率首破 70%，崔东树：明年车市会比今年好","今年前 11 个月我国货物贸易进出口同比增长 20.8%，延续良好增长态势；其中出口增长 18.1%，进口增长 24.6%"],"2026-12-10":["全国铁路 12 月 28 日起实行新的列车运行图；京沪高铁再提速，列车将全部按时速 350 公里高标运行","月球上有液态水活动记录，南大科研团队从一粒微米级月壤中找到关键线索","韩国宇宙航空厅宣布，韩国将建造第二座航天中心，发展可重复使用火箭"],"2026-12-11":["中央气象台：12 日至 15 日，山西、山东等地有大到暴雪，河南、湖北局地大暴雪，湖北、湖南、贵州等地有冻雨或冰粒","中汽协：前 11 个月我国汽车出口量首次突破 1000 万辆，其中新能源汽车出口占比过半","中国加入世贸组织 25 周年，商务部：中国经济总量增长 11 倍多，从世界第六上升到第二位"],"2026-12-12":["央视曝 AI 短剧课程骗局：声称零基础学 AI、月入过万，大学生、中老年人是上当主要群体","中指研究院：2027 年房地产市场筑底分化将延续，沪深等核心城市房价有望率先企稳","美国大幅提高工签申请最低工资标准，美国科技巨头面临更高成本"],"2026-12-13":["中央气象台：14 日至 15 日为雨雪最强时段，陕西、河南、湖北、安徽等地雪量历史同期罕见","长江经济带协同指数最新发布：110 城综合指数平均值提高 5.32%，上海连续 12 年居首位","18 部门联合印发《家庭教育发展 “十五五” 规划》：德育为先，注重家庭家教家风建设"],"2026-12-14":["2026 年世界无人机竞速锦标赛收官 ：中国队首夺团体冠军，共获 2 金 2 银 2 铜 ，创下该项赛事以来的最好成绩","世界羽联巡回赛总决赛：国羽收获女单、女双、混双冠军","杨利伟珠海发声：登月关键技术已突破，2030 年前一定会看到中国航天员登上月球"]};
+function histEntries(m,d){
+ var a=HIST_DATA[m+"-"+d];
+ if(!a)return {fest:"",items:[]};
+ return {fest:a[0]||"",items:a.slice(1).map(function(s){var i=s.indexOf("|");return i<0?{y:"",t:s}:{y:s.slice(0,i),t:s.slice(i+1)};})};
+}
+function histOf(m,d){var h=histEntries(m,d);return h.items.length?h.items[h.items.length-1].t:"";}
+function lunarFest(y,m,d){var t=LUNAR_FEST[y];return (t&&t[m+"-"+d])||"";}
+function isLegalHoliday(y,m,d){
+ var md=m+"-"+d;
+ if(LEGAL_FIXED[md])return true;
+ var ly=LEGAL_LUNAR[y];
+ return !!(ly&&ly[md]);
+}
+function searchLink(kw){return "https://www.baidu.com/s?wd="+encodeURIComponent(kw);}
+/* 某天最值得显示的一条：农历节日 > 公历节日 > 节气 */
+function dayTag(y,m,d){
+ return lunarFest(y,m,d)||FESTIVALS[m+"-"+d]||solarTerm(y,m,d)||"";
+}
+
+/* ---------- 日视图表头：星期前=当日历史事件，星期后=昨天到今天要闻 ---------- */
+function fillHistZone(el,dt){
+ if(!el)return;
+ var m=dt.getMonth()+1,d=dt.getDate(),he=histEntries(m,d);
+ el.innerHTML="";
+ var list=[],evs=he.items.slice(0,he.fest?2:3);
+ evs.forEach(function(it){
+   list.push({t:it.t,kw:m+"月"+d+"日 "+it.t,ti:(it.y?it.y+"年 · ":"")+it.t});
+ });
+ if(he.fest&&list.length<3)list.push({t:he.fest,kw:m+"月"+d+"日 "+he.fest,ti:he.fest});
+ if(!list.length){
+   var n=document.createElement("span");n.className="zlabel";n.textContent="历史上的今天";el.appendChild(n);return;
+ }
+ var lb=document.createElement("span");lb.className="zlabel";lb.textContent="历史上的今天";el.appendChild(lb);
+ list.forEach(function(it){
+   var a=document.createElement("a");
+   a.textContent=it.t;a.href=searchLink(it.kw);a.target="_blank";a.rel="noopener";
+   a.title=it.ti+"（点击在新标签页查看）";
+   a.onclick=function(ev){ev.stopPropagation();};
+   el.appendChild(a);
+ });
+}
+/* 要闻缓存（独立于计划数据，不参与导入导出） */
+var NEWS_KEY="weeklyPlanner.news.v1";
+var NEWS_BAD=["明星","艺人","网红","恋情","离婚","结婚","怀孕","生子","演唱会","综艺","选秀","票房","剧集","电视剧","电影","偶像","粉丝","游戏","电竞","主播","带货","绯闻","塌房","热播","开播","杀青","台独","港独","疆独","藏独","法轮","六四","文革","示威","抗议","骚乱","游行"];
+var NEWS_GOOD=["科技","航天","教育","高校","学生","科研","文化","文物","考古","非遗","气象","交通","经济","产业","芯片","人工智能","医学","健康","环境","能源","发射","卫星","大学","研究","政策","博物馆","图书馆","高铁","地铁","机场","农业","就业","招聘","考试","高考","冠军","赛事"];
+var newsCache=(function(){try{return JSON.parse(localStorage.getItem(NEWS_KEY))||{};}catch(e){return {};}})();
+var newsPending={},newsFailUntil=0;
+function saveNewsCache(){try{localStorage.setItem(NEWS_KEY,JSON.stringify(newsCache));}catch(e){}}
+function newsFor(ds){return newsCache[ds]||NEWS_SEED[ds]||null;}
+function pickNews(list){
+ var cand=[];
+ (list||[]).forEach(function(it){
+   it=String(it||"").trim();if(!it)return;
+   for(var i=0;i<NEWS_BAD.length;i++)if(it.indexOf(NEWS_BAD[i])>=0)return;
+   var sc=0;for(var j=0;j<NEWS_GOOD.length;j++)if(it.indexOf(NEWS_GOOD[j])>=0)sc++;
+   cand.push({sc:sc,t:it});
+ });
+ cand.sort(function(a,b){return b.sc-a.sc;});
+ return cand.slice(0,3).map(function(x){return x.t;});
+}
+function fillNewsZone(el,dt){
+ if(!el)return;
+ var tk=keyOf(dt),yk=keyOf(addDays(dt,-1));
+ var items=[];
+ (newsFor(tk)||[]).forEach(function(x){if(items.length<2)items.push({t:x,ds:tk});});
+ (newsFor(yk)||[]).forEach(function(x){if(items.length<3)items.push({t:x,ds:yk});});
+ el.innerHTML="";
+ if(!items.length){
+   var w=document.createElement("span");w.className="zlabel";w.textContent="要闻待联网更新";el.appendChild(w);
+ }else{
+   var lb=document.createElement("span");lb.className="zlabel";lb.textContent="要闻";el.appendChild(lb);
+   items.forEach(function(it){
+     var a=document.createElement("a");
+     a.textContent=it.t;a.href=searchLink(it.t);a.target="_blank";a.rel="noopener";
+     a.title=it.ds+" · "+it.t+"（点击在新标签页查看）";
+     a.onclick=function(ev){ev.stopPropagation();};
+     el.appendChild(a);
+   });
+ }
+ ensureNews([tk,yk],el,dt);
+}
+function ensureNews(dates,el,dt){
+ if(Date.now()<newsFailUntil||typeof fetch!=="function")return;
+ var miss=[];
+ dates.forEach(function(ds){if(!newsFor(ds)&&!newsPending[ds])miss.push(ds);});
+ if(!miss.length)return;
+ var left=miss.length,changed=false;
+ miss.forEach(function(ds){
+  newsPending[ds]=1;
+  fetch("https://60s.viki.moe/v2/60s?date="+ds,{cache:"no-store"})
+   .then(function(r){return r.ok?r.json():null;})
+   .then(function(j){
+     var list=j&&j.data&&j.data.news;
+     if(!list||!list.length)return;
+     var picked=pickNews(list);
+     if(picked.length){newsCache[ds]=picked;saveNewsCache();changed=true;}
+   })
+   .catch(function(){newsFailUntil=Date.now()+5*60*1000;})
+   .then(function(){
+     delete newsPending[ds];
+     if(--left<=0&&changed&&el&&el.isConnected)fillNewsZone(el,dt);
+   });
+ });
+}
+var calY=null,calM=null;
+function setCalOpen(on){
+ var cp=document.getElementById("calPanel"),ck=document.getElementById("clock");
+ if(on&&calY===null){var now=new Date();calY=now.getFullYear();calM=now.getMonth();}
+ cp.classList.toggle("open",on);
+ if(ck)ck.classList.toggle("on",on);
+ if(on){placeCalendar();renderCalendar();}
+}
+function placeCalendar(){
+ var cp=document.getElementById("calPanel"),ck=document.getElementById("clock");
+ var r=ck.getBoundingClientRect(),w=cp.offsetWidth||340;
+ cp.style.left=Math.max(6,Math.min(r.left,window.innerWidth-w-6))+"px";
+ cp.style.top=Math.min(r.bottom+6,window.innerHeight-40)+"px";
+}
+var CN_NUM=["一","二","三","四","五","六"];
+function renderCalendar(){
+ var title=document.getElementById("calTitle"),grid=document.getElementById("calGrid");
+ if(!grid)return;
+ title.textContent=calY+"年 "+(calM+1)+"月";
+ grid.innerHTML="";
+ var wh=document.createElement("div");wh.className="cal-wd cal-wkh";wh.textContent="周";grid.appendChild(wh);
+ ["一","二","三","四","五","六","日"].forEach(function(w,i){
+  var h=document.createElement("div");h.className="cal-wd"+((i===5||i===6)?" we":"");h.textContent=w;grid.appendChild(h);
+ });
+ var first=new Date(calY,calM,1),start=(first.getDay()+6)%7; /* 周一=0 */
+ var days=new Date(calY,calM+1,0).getDate();
+ var rows=Math.ceil((start+days)/7);
+ var base=addDays(first,-start); /* 第一行周一 */
+ var now=new Date(),todayKey=keyOf(now),activeKey=state.activeWeek;
+ for(var r0=0;r0<rows;r0++){
+  var mon=addDays(base,r0*7),sun=addDays(mon,6);
+  /* 每周一列：第N周按钮，点击进入该周周视图 */
+  var wb=document.createElement("div");
+  wb.className="cal-wk"+(keyOf(mon)===activeKey?" on":"");
+  wb.innerHTML='<span>第'+(CN_NUM[r0]||(r0+1))+'周</span>';
+  wb.title=(mon.getMonth()+1)+"/"+mon.getDate()+"–"+(sun.getMonth()+1)+"/"+sun.getDate()+" · 点击查看该周周视图";
+  wb.onclick=function(m){return function(ev){ev.stopPropagation();gotoWeek(keyOf(m));};}(mon);
+  grid.appendChild(wb);
+  for(var i2=0;i2<7;i2++){
+   var date=addDays(mon,i2);
+   if(date.getMonth()!==calM){var b=document.createElement("div");b.className="cal-cell blank";grid.appendChild(b);continue;}
+   var d=date.getDate(),dow=(date.getDay()+6)%7;
+   var cell=document.createElement("div");
+   var legal=isLegalHoliday(calY,calM+1,d);
+   var cls="cal-cell "+((dow===5)?"sat":(dow===6||legal)?"sun":"workday");
+   if(keyOf(date)===todayKey)cls+=" today";
+   cell.className=cls;
+   var num=document.createElement("div");num.className="cd";num.textContent=d;cell.appendChild(num);
+   var he=histEntries(calM+1,d);
+   var tag=he.fest||dayTag(calY,calM+1,d),hist=histOf(calM+1,d);
+   var info=document.createElement("div");info.className="cinfo";
+   /* 第一行：节日 / 节气 / 纪念日 */
+   var l1=document.createElement("span");l1.className="l1";
+   if(tag){
+     var a1=document.createElement("a");a1.textContent=tag;
+     a1.href=searchLink((calM+1)+"月"+d+"日 "+tag);a1.target="_blank";a1.rel="noopener";
+     a1.title=tag+"（点击新标签页查看）";
+     a1.onclick=function(ev){ev.stopPropagation();};l1.appendChild(a1);
+   }
+   info.appendChild(l1);
+   /* 第二行：历史上的今天（有关键字时显示） */
+   if(hist){
+     var l2=document.createElement("span");l2.className="l2";
+     var a2=document.createElement("a");
+     a2.textContent=hist;
+     a2.href=searchLink((calM+1)+"月"+d+"日 "+hist);
+     a2.target="_blank";a2.rel="noopener";
+     a2.title=hist+"（点击新标签页查看）";
+     a2.onclick=function(ev){ev.stopPropagation();};
+     l2.appendChild(a2);info.appendChild(l2);
+   }
+   cell.appendChild(info);
+   cell.onclick=function(y,mo,dd){return function(){jumpToDate(y,mo,dd);};}(calY,calM,d);
+   grid.appendChild(cell);
+  }
+ }
+}
+function gotoWeek(wk){
+ state.activeWeek=wk;
+ state.settings.viewMode="week";
+ syncViewUI();save();render();setCalOpen(false);
+}
+function jumpToDate(y,m,d){
+ var date=new Date(y,m,d);
+ calY=y;calM=m;
+ state.activeWeek=keyOf(mondayOf(date));
+ state.settings.viewMode="day";
+ state.settings.dayIndex=(date.getDay()+6)%7;
+ syncViewUI();save();render();setCalOpen(false);
+}
+(function(){
+ var cp=document.getElementById("calPanel"),ck=document.getElementById("clock");
+ document.getElementById("calPrev").onclick=function(){calM--;if(calM<0){calM=11;calY--;}renderCalendar();};
+ document.getElementById("calNext").onclick=function(){calM++;if(calM>11){calM=0;calY++;}renderCalendar();};
+ document.getElementById("calToday").onclick=function(ev){ev.stopPropagation();var n=new Date();jumpToDate(n.getFullYear(),n.getMonth(),n.getDate());};
+ document.getElementById("calClose").onclick=function(){setCalOpen(false);};
+ document.addEventListener("click",function(ev){
+   if(cp.classList.contains("open")&&!ev.target.closest("#calPanel")&&!ck.contains(ev.target))setCalOpen(false);
+ });
+ window.addEventListener("resize",function(){if(cp.classList.contains("open"))placeCalendar();});
+})();
+/* 周/日视图切换 */
+document.getElementById("btnView").onclick=function(){
+ var s=state.settings;
+ s.viewMode=s.viewMode==="day"?"week":"day";
+ syncViewUI();save();render();
+};
+document.getElementById("dayPick").onchange=function(){state.settings.dayIndex=+this.value;syncViewUI();save();render();};
+/* 精度切换：把每条计划按「绝对时间」重新落到新精度网格上。
+   多条计划落到同一格时不再互相覆盖，而是按时间比例分成上下小块（半格 / 1/4 格），
+   切回细精度时再按原时间还原。 */
+function packItems(items,newSlot,newStart,newTotal){
+ var groups=[],out={};
+ items.forEach(function(it){
+   var rs=(it.startMin-newStart*60)/newSlot,re=(it.endMin-newStart*60)/newSlot;
+   if(re<=1e-6||rs>=newTotal-1e-6)return;
+   rs=Math.max(0,rs);re=Math.min(newTotal,re);
+   if(re-rs<1e-6)return;
+   var base=Math.min(newTotal-1,Math.floor(rs+1e-6)),g=null;
+   for(var i=0;i<groups.length;i++)if(groups[i].base===base){g=groups[i];break;}
+   if(!g){g={base:base,items:[]};groups.push(g);}
+   g.items.push({rs:rs,re:re,data:it.data,a:it.startMin,b:it.endMin});
+ });
+ groups.sort(function(a,b){return a.base-b.base;});
+ groups.forEach(function(g,gi){
+   var maxRe=g.base+1;
+   g.items.forEach(function(x){if(x.re>maxRe)maxRe=x.re;});
+   var span=Math.max(1,Math.ceil(maxRe-g.base-1e-6));
+   var nextBase=(gi+1<groups.length)?groups[gi+1].base:newTotal;
+   if(g.base+span>nextBase)span=Math.max(1,nextBase-g.base);
+   var first=g.items[0];
+   var cell=JSON.parse(JSON.stringify(first.data));
+   cell.span=span;
+   var whole=(g.items.length===1&&Math.abs(first.rs-g.base)<1e-6&&Math.abs(first.re-(g.base+span))<1e-6);
+   if(whole){delete cell.parts;}
+   else{
+     /* 一格内多条：清空整格文字与样式，由各分块自己显示 */
+     cell.text="";cell.bg="";cell.frame="";cell.color="";cell.font="";cell.size=0;
+     cell.bold=false;cell.italic=false;cell.hidden=false;
+     cell.parts=g.items.map(function(x){
+       var p=JSON.parse(JSON.stringify(x.data));
+       delete p.parts;delete p.span;delete p.hidden;
+       /* 分块记住真实起止时间，切回细精度时能精确还原，不会把下一格并到上一格 */
+       p.a=Math.round(x.a);p.b=Math.round(x.b);
+       var f0=Math.max(0,(x.rs-g.base)/span),f1=Math.min(1,(x.re-g.base)/span);
+       if(f1-f0<0.06)f1=Math.min(1,f0+0.06);
+       p.f0=f0;p.f1=f1;
+       return p;
+     });
+   }
+   out[g.base]=cell;
+ });
+ return out;
+}
+function rescalePrecision(oldSlot,newSlot,oldStart,newStart){
+ if(!oldSlot||!newSlot)return;
+ if(oldSlot===newSlot&&oldStart===newStart)return;
+ var newTotal=rows(),oldBase=oldStart*60,newBase=newStart*60;
+ function nSlot(s){return Math.round((oldBase+s*oldSlot-newBase)/newSlot);}
+ /* 行（备注/隐藏行/屏蔽例外）按覆盖区间取整：半小时的备注并入它所在的新整行 */
+ function nRow(s){return Math.floor((oldBase+s*oldSlot-newBase)/newSlot+1e-6);}
+ /* 把一格（可能已带 parts）拆成绝对时间段 */
+ function itemOf(c,s){
+   var st=oldBase+s*oldSlot,dur=Math.max(1,c.span||1)*oldSlot,out=[];
+   if(c.parts&&c.parts.length){
+     c.parts.forEach(function(p){
+       var a=(p.a!=null?p.a:st+(p.f0||0)*dur),b=(p.b!=null?p.b:st+((p.f1==null?1:p.f1))*dur);
+       if(b<a){var t0=a;a=b;b=t0;}
+       var d=JSON.parse(JSON.stringify(p));delete d.f0;delete d.f1;delete d.a;delete d.b;
+       out.push({startMin:a,endMin:Math.max(a+1,b),data:d});
+     });
+   }else{
+     out.push({startMin:st,endMin:st+dur,data:JSON.parse(JSON.stringify(c))});
+   }
+   return out;
+ }
+ /* 1) 各周本地格 */
+ Object.keys(state.weeks).forEach(function(wk){
+   var w=state.weeks[wk],byDay={};
+   Object.keys(w.cells||{}).forEach(function(k){
+     var p=k.split("-"),d=+p[0],s=+p[1];
+     (byDay[d]=byDay[d]||[]).push.apply(byDay[d],itemOf(w.cells[k],s));
+   });
+   var nc={};
+   Object.keys(byDay).forEach(function(d){
+     var packed=packItems(byDay[d],newSlot,newStart,newTotal);
+     Object.keys(packed).forEach(function(sl){nc[d+"-"+sl]=packed[sl];});
+   });
+   w.cells=nc;
+   /* 备注：按真实时间拆/并——粗精度下同一行合并显示为“起床 / 地铁”，切回细精度自动分行还原 */
+   var nb={},nn={},nsrc={},srcNotes=w.noteSrc||{};
+   Object.keys(srcNotes).forEach(function(k){
+     (srcNotes[k]||[]).forEach(function(e){
+       var a=(e.a!=null?e.a:oldBase+(+k)*oldSlot),b=(e.b!=null?e.b:a+oldSlot);
+       var t=(e.text||"").trim();if(!t)return;
+       var ns=Math.floor((a-newBase)/newSlot+1e-6);
+       if(ns<0||ns>=newTotal)return;
+       (nb[ns]=nb[ns]||[]).push(t);
+       (nsrc[ns]=nsrc[ns]||[]).push({a:a,b:b,text:t});
+     });
+   });
+   Object.keys(nb).forEach(function(k){nn[k]=nb[k].join("/");});
+   w.notes=nn;w.noteSrc=nsrc;
+   var nh={};
+   Object.keys(w.hiddenRows||{}).forEach(function(k){
+     var ns=nRow(+k);if(ns>=0&&ns<newTotal)nh[ns]=true;
+   });
+   w.hiddenRows=nh;
+ });
+ /* 2) 覆盖例外 */
+ var no={},ovBy={};
+ Object.keys(state.overrides).forEach(function(k){
+   var sep=k.indexOf("|"),wk=k.slice(0,sep),p=k.slice(sep+1).split("-"),d=+p[0],s=+p[1];
+   var v=state.overrides[k];
+   if(v&&typeof v==="object"){
+     var key=wk+"|"+d;
+     (ovBy[key]=ovBy[key]||[]).push.apply(ovBy[key],itemOf(v,s));
+   }else{
+     var ns=nRow(s);if(ns>=0&&ns<newTotal)no[wk+"|"+d+"-"+ns]=null;
+   }
+ });
+ Object.keys(ovBy).forEach(function(key){
+   var pp=key.split("|"),wk=pp[0],d=+pp[1];
+   var packed=packItems(ovBy[key],newSlot,newStart,newTotal);
+   Object.keys(packed).forEach(function(sl){no[wk+"|"+d+"-"+sl]=packed[sl];});
+ });
+ state.overrides=no;
+ /* 3) 重复规则：按「天 + 新起始格」分组，只有真正撞到同一格时才合并叠加，
+       其余规则各自保留原来的起止周 */
+ var ruleGroups={};
+ state.rules.forEach(function(r){
+   if(!hasPlan(r.data))return;
+   itemOf(r.data,r.s).forEach(function(it){
+     var rs=(it.startMin-newBase)/newSlot;
+     if(rs>=newTotal-1e-6)return;
+     var base=Math.min(newTotal-1,Math.max(0,Math.floor(rs+1e-6)));
+     var key=r.d+"|"+base,g=ruleGroups[key];
+     if(!g){
+       g=ruleGroups[key]={d:r.d,items:[],from:r.from,until:r.until,forever:(r.until===null||r.until===undefined)};
+     }else{
+       if(weekCmp(r.from,g.from)<0)g.from=r.from;
+       if(r.until===null||r.until===undefined)g.forever=true;
+       else if(!g.forever&&(!g.until||weekCmp(r.until,g.until)>0))g.until=r.until;
+     }
+     g.items.push(it);
+   });
+ });
+ var newRules=[];
+ Object.keys(ruleGroups).forEach(function(key){
+   var g=ruleGroups[key];
+   var packed=packItems(g.items,newSlot,newStart,newTotal);
+   Object.keys(packed).forEach(function(sl){
+     newRules.push({d:g.d,s:+sl,from:g.from,until:g.forever?null:g.until,data:packed[sl]});
+   });
+ });
+ state.rules=newRules;
+ /* 4) 行高按位置换算（像素高度不变） */
+ var nr={};
+ Object.keys(state.rowHeights||{}).forEach(function(k){
+   var ns=nRow(+k);if(ns>=0&&ns<newTotal)nr[ns]=state.rowHeights[k];
+ });
+ state.rowHeights=nr;
+ sel={cells:{},rows:{},cols:{}};
+}
 function onSettingChange(){
  var s=state.settings;
- s.startHour=+document.getElementById("setStart").value;s.endHour=+document.getElementById("setEnd").value;
- if(s.endHour<=s.startHour)s.endHour=s.startHour+1;
+ var oldStart=s.startHour,oldSlot=s.slotMin;
+ var newStart=+document.getElementById("setStart").value,newEnd=+document.getElementById("setEnd").value;
+ if(newEnd<=newStart)newEnd=newStart+1;
+ var newSlot=+document.getElementById("setSlot").value;
+ /* 先应用新网格，迁移时按新精度计算落格位置 */
+ s.startHour=newStart;s.endHour=newEnd;s.slotMin=newSlot;
+ rescalePrecision(oldSlot,newSlot,oldStart,newStart);
  s.cellH=+document.getElementById("setCellH").value;s.font=document.getElementById("setFont").value;
  s.fillBg=document.getElementById("setFillBg").value;s.fontColor=document.getElementById("setFontColor").value;s.frameColor=document.getElementById("setFrameColor").value;
  s.showMarks=document.getElementById("setMarks").checked;s.todayHi=document.getElementById("setTodayHi").checked;
- document.getElementById("cellHVal").textContent=s.cellH;save();render();
+ document.getElementById("cellHVal").textContent=s.cellH;
+ if(oldSlot!==s.slotMin)syncSpanOptions();
+ save();render();
 }
-["setStart","setEnd","setCellH","setFont","setFillBg","setFontColor","setFrameColor","setMarks","setTodayHi"].forEach(function(id){document.getElementById(id).addEventListener("change",onSettingChange);});
+["setStart","setEnd","setSlot","setCellH","setFont","setFillBg","setFontColor","setFrameColor","setMarks","setTodayHi"].forEach(function(id){document.getElementById(id).addEventListener("change",onSettingChange);});
 document.getElementById("setCellH").addEventListener("input",function(){document.getElementById("cellHVal").textContent=this.value;});
 document.getElementById("btnShowAll").onclick=function(){
  var w=week();w.hiddenRows={};w.hiddenCols={};
@@ -1236,10 +1911,12 @@ document.getElementById("fileInput").onchange=function(e){
 function syncSettings(){
  var s=state.settings;
  document.getElementById("setStart").value=s.startHour;document.getElementById("setEnd").value=s.endHour;
+ document.getElementById("setSlot").value=s.slotMin;
  document.getElementById("setCellH").value=s.cellH;document.getElementById("setFont").value=s.font;
  document.getElementById("setFillBg").value=s.fillBg;document.getElementById("setFontColor").value=s.fontColor;document.getElementById("setFrameColor").value=s.frameColor;
  document.getElementById("setMarks").checked=s.showMarks;document.getElementById("setTodayHi").checked=s.todayHi;
  document.getElementById("cellHVal").textContent=s.cellH;
+ syncSpanOptions();syncViewUI();
 }
 document.getElementById("btnPrint").onclick=function(){window.print();};
 var mask=document.getElementById("mask");
@@ -1248,7 +1925,7 @@ document.getElementById("helpClose").onclick=function(){mask.classList.remove("o
 mask.onclick=function(e){if(e.target===mask)mask.classList.remove("open");};
 
 /* 暴露只读测试钩子 */
-window.__wp={get state(){return state;},setRule:setRule,cellAt:cellAt,hasPlan:hasPlan,allSelItems:allSelItems,batchRepeat:batchRepeat,render:render,goResult:goResult,updateSummary:updateSummary,resetSizes:resetSizes};
+window.__wp={get state(){return state;},setRule:setRule,cellAt:cellAt,hasPlan:hasPlan,allSelItems:allSelItems,batchRepeat:batchRepeat,render:render,goResult:goResult,updateSummary:updateSummary,resetSizes:resetSizes,rescalePrecision:rescalePrecision,jumpToDate:jumpToDate,renderCalendar:renderCalendar};
 
 /* 启动：同步读取、立即渲染 */
 initSelects();syncSettings();render();
