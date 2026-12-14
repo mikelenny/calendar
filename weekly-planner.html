@@ -11,10 +11,12 @@
   :root{
     --paper:#ffffff;--ink:#000000;--muted:#8b96a5;--line:#d7dee8;--line-strong:#aebacb;
     --accent:#2563eb;--accent-soft:#eaf1ff;--danger:#ef4444;--danger-soft:#fff1f1;
-    --today-head:#ffe9b0;--mark-w:22px;--rail-w:116px;--cell-h:34px;--cell-font:13px;--topbar-h:120px;
+    --today-head:#ffe9b0;--mark-w:22px;--rail-w:116px;--rail-w-day:164px;--cell-h:34px;--cell-font:13px;--topbar-h:120px;
     --shadow:0 6px 24px rgba(31,41,55,.10);
   }
   *{box-sizing:border-box;}
+  /* 日视图只有一列，备注列单独加宽（手机端更明显） */
+  body.view-day{--rail-w:var(--rail-w-day);}
   html,body{margin:0;padding:0;}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:#eef2f7;font-size:14px;line-height:1.4;-webkit-text-size-adjust:100%;}
   button,input,select{font-family:inherit;font-size:inherit;color:inherit;}
@@ -95,14 +97,22 @@
   .hday.hday-full{padding:5px 8px;text-align:left;}
   .hday-full .hzone{flex:1 1 0;min-width:0;font-size:10px;line-height:1.3;color:#475569;}
   .hday-full .hzone.hr{text-align:right;}
-  .hday-full .hzone a{display:block;color:#b45309;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .hday-full .hzone.hr a{color:#0f766e;}
-  .hday-full .hzone a:hover{text-decoration:underline;}
-  .hday-full .hzone .zlabel{display:block;font-size:9px;color:var(--muted);font-weight:700;letter-spacing:.5px;margin-bottom:1px;}
+  /* 事件/要闻各占一行，整区一个链接；超长内容在行内滚动，靠日期一侧截断 */
+  .hday-full .zticker{position:relative;display:block;width:100%;height:14px;overflow:hidden;white-space:nowrap;text-decoration:none;color:#b45309;}
+  .hday-full .hzone.hr .zticker{color:#0f766e;text-align:right;}
+  .hday-full .ztrack{display:inline-flex;white-space:nowrap;will-change:transform;}
+  .hday-full .ztrack.roll{animation-name:zroll;animation-timing-function:linear;animation-iteration-count:infinite;}
+  .hday-full .zseg{display:inline-block;white-space:nowrap;padding-right:2.2em;}
+  @keyframes zroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  /* 省略号固定在条带右端：左侧正好靠日期，右侧落在屏幕外缘 */
+  .hday-full .zticker.clip::after{content:"…";position:absolute;top:0;right:0;padding-left:2px;background:#fbfcfe;pointer-events:none;}
+  .hday.today .zticker.clip::after{background:var(--today-head);}
+  .hday.sel .zticker.clip::after{background:#dbeafe;}
+  .hday-full .zticker:hover{text-decoration:underline;}
   .hday-full .hmid{flex:0 0 auto;padding:0 8px;text-align:center;white-space:nowrap;}
   .hday-full .hmid .d1{font-size:13px;}
   .hday-full .hmid .d2{display:block;font-size:10px;color:var(--muted);}
-  .hday-full .hzone-row{display:flex;align-items:flex-start;gap:6px;width:100%;}
+  .hday-full .hzone-row{display:flex;align-items:center;gap:6px;width:100%;}
   .hday.sel{background:#dbeafe !important;box-shadow:inset 0 0 0 2px var(--accent);}
   .colmark{display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);background:#fff7e6;cursor:pointer;user-select:none;}
   .colmark span{writing-mode:vertical-rl;font-size:9px;color:#b45309;letter-spacing:1px;}
@@ -259,20 +269,22 @@
     .sresults{width:min(94vw,360px);}
     .sheet-wrap{padding:6px;max-height:calc(100vh - var(--topbar-h) - 6px);}
     .sheet{min-width:0;border-radius:8px;}
-    :root{--rail-w:40px;--mark-w:20px;--cell-h:32px;--cell-font:11px;}
+    :root{--rail-w:40px;--rail-w-day:132px;--mark-w:20px;--cell-h:32px;--cell-font:11px;}
     .head{grid-template-columns:var(--rail-w) repeat(7,minmax(0,1fr));}
     .cols{grid-template-columns:var(--rail-w) repeat(7,minmax(0,1fr));}
     .hday{padding:5px 1px;}
     .hday .d1{font-size:11px;}
     .hday .d2{display:block;margin:0;font-size:9px;}
-    /* 手机日视图表头：事件/要闻各两行省略，中间日期压成一行 */
-    .hday.hday-full{padding:4px 6px;}
-    .hday-full .hzone{font-size:9px;line-height:1.28;}
-    .hday-full .hzone a{white-space:nowrap;}
+    /* 手机日视图表头：事件/要闻各一行滚动，中间日期压成一行 */
+    .hday.hday-full{padding:4px 4px;}
+    .hday-full .hzone{font-size:9px;}
+    .hday-full .hzone-row{gap:4px;}
+    .hday-full .zticker{height:12px;}
     .hday-full .hmid{padding:0 5px;}
     .hday-full .hmid .d1{font-size:11px;}
     .hday-full .hmid .d2{font-size:8px;}
-    .hday-full .hzone .zlabel{font-size:8px;}
+    /* 日视图备注列在手机上单列显示，字号放大到与正文一致 */
+    .view-day .railnote{left:25px;font-size:12px;line-height:1.3;}
     .cal-wk{font-size:9px;letter-spacing:0;}
     .colmark span,.colmarkcol span{font-size:8px;}
     .cell{padding:2px 2px;line-height:1.25;}
@@ -438,7 +450,7 @@
       <li><b>跨行时长</b>：跨行下拉的时长标注随单元格精度自动变化（如 30 分钟精度下 5 格 = 2.5 小时），选“自定义…”可填任意格数。</li>
       <li><b>周/日视图</b>：按钮显示当前视图（周视图 / 日视图），点击切换；日视图时用旁边下拉选星期。点左上角“现在时间”可一键回到今天（日视图回当日、周视图回本周），并同时打开日历。</li>
       <li><b>日历</b>：点左上角时间按钮弹出当月日历（手机端接近全屏）。橘色=今天，淡黄=周一至周五，半黄半绿=周六，浅绿=周日与法定节假日。每格第一行是节日 / 节气 / 纪念日，第二行是“历史上的今天”关键词，点文字在新标签页打开；点日期跳到当日视图，‹ › 翻月，“今天”一键回到今天。最左一列“第一周…第六周”按钮：点一下直接进入该周的周视图。</li>
-      <li><b>日视图表头</b>：星期左边列出当天的历史事件（最多 3 条），右边列出昨天到今天的重要新闻（偏科技/文化/时政/教育，已过滤娱乐与游戏），都点到新标签页；“要闻”联网时自动获取并缓存，离线也能看上次结果。</li>
+      <li><b>日视图表头</b>：星期左边是当天历史事件、右边是昨天到今天的重要新闻（偏科技/文化/时政/教育，已过滤娱乐与游戏），各占一行并用“；”连接；太长时整行滚动，靠日期一侧截断。整区只有一个链接：左边进百度“历史上的今天”，右边进百度新闻当日要闻，新标签页打开。“要闻”联网时自动获取并缓存，离线也能看上次结果。日视图只有一列，备注列会单独加宽（手机更明显）。</li>
       <li><b>精度切换</b>：设置里改单元格精度（5/10/15/30 分钟或 1 小时）时，已有计划按实际起止时间重新落格，时长不变；若多条计划挤进同一格，会在格内上下叠加（半格 / 1/4 格），格子太矮时自动改成一行的“语文 / 数学”，点其中一段可单独编辑。每段都记住真实起止时间，切回细精度会自动拆回原来的格子，备注同样拆回原行。</li>
       <li><b>汇总</b>：只有点顶部“本周汇总”才在按钮下方弹出，再点或点关闭收起；先按内容累计时长（如“语文 8.5 小时”），再按星期列出明细。累计按“全字段”精确归类：“语文”和“语文考试”各自独立，互不合并。</li>
       <li><b>手机/离线</b>：7 列自适应铺满、表头滚动时吸顶固定、顶部按钮可左右滑动；数据本地保存打开即读，页面由缓存秒开。</li>
@@ -693,6 +705,7 @@ function render(){
  document.documentElement.style.setProperty("--cell-h",h+"px");
  document.body.classList.toggle("multi",multiMode);
  document.body.classList.toggle("reveal",revealMode);
+ syncViewUI();
 
  var hiddenCols=w.hiddenCols||{};
  var tpl=gridParts();
@@ -1370,6 +1383,7 @@ function syncSpanOptions(){
 /* 周/日视图控件 */
 function syncViewUI(){
  var day=state.settings.viewMode==="day",btn=document.getElementById("btnView"),pick=document.getElementById("dayPick");
+ document.body.classList.toggle("view-day",day); /* 日视图备注列单独加宽 */
  /* 按钮显示「当前视图」（用户要求：切到日视图就显示日视图，切到周视图就显示周视图） */
  if(btn){btn.textContent=day?"日视图":"周视图";btn.title=day?"当前：日视图（点击切回周视图）":"当前：周视图（点击切到日视图）";btn.classList.toggle("on",day);}
  if(pick){pick.style.display=day?"":"none";pick.value=String(state.settings.dayIndex);}
@@ -1525,26 +1539,33 @@ function dayTag(y,m,d){
 }
 
 /* ---------- 日视图表头：星期前=当日历史事件，星期后=昨天到今天要闻 ---------- */
+/* 整区一个链接，内容拼成一行并用 CSS 滚动；内容长于容器时在靠日期一侧截断 */
+function makeTicker(el,side,txt,href,title){
+ if(!el)return;
+ el.innerHTML="";
+ var a=document.createElement("a");
+ a.className="zticker "+side;a.href=href;a.target="_blank";a.rel="noopener";a.title=title;
+ var track=document.createElement("span");track.className="ztrack";
+ var seg=document.createElement("span");seg.className="zseg";seg.textContent=txt;
+ track.appendChild(seg);a.appendChild(track);el.appendChild(a);
+ a.onclick=function(ev){ev.stopPropagation();};
+ setTimeout(function(){
+   if(!a.isConnected)return;
+   var w=seg.getBoundingClientRect().width,cw=a.clientWidth;
+   if(w<=cw+2)return; /* 放得下就不滚动 */
+   a.classList.add("clip");
+   track.appendChild(seg.cloneNode(true));
+   track.classList.add("roll");
+   track.style.animationDuration=Math.max(8,Math.round(w/45))+"s";
+ },0);
+}
 function fillHistZone(el,dt){
  if(!el)return;
  var m=dt.getMonth()+1,d=dt.getDate(),he=histEntries(m,d);
- el.innerHTML="";
- var list=[],evs=he.items.slice(0,he.fest?2:3);
- evs.forEach(function(it){
-   list.push({t:it.t,kw:m+"月"+d+"日 "+it.t,ti:(it.y?it.y+"年 · ":"")+it.t});
- });
- if(he.fest&&list.length<3)list.push({t:he.fest,kw:m+"月"+d+"日 "+he.fest,ti:he.fest});
- if(!list.length){
-   var n=document.createElement("span");n.className="zlabel";n.textContent="历史上的今天";el.appendChild(n);return;
- }
- var lb=document.createElement("span");lb.className="zlabel";lb.textContent="历史上的今天";el.appendChild(lb);
- list.forEach(function(it){
-   var a=document.createElement("a");
-   a.textContent=it.t;a.href=searchLink(it.kw);a.target="_blank";a.rel="noopener";
-   a.title=it.ti+"（点击在新标签页查看）";
-   a.onclick=function(ev){ev.stopPropagation();};
-   el.appendChild(a);
- });
+ var list=[];
+ he.items.slice(0,he.fest?2:3).forEach(function(it){list.push(it.t);});
+ if(he.fest)list.push(he.fest);
+ makeTicker(el,"hl",list.join("；")||"历史上的今天",searchLink("历史上的今天 "+m+"月"+d+"日"),"百度历史上的今天 · "+m+"月"+d+"日（新标签页打开）");
 }
 /* 要闻缓存（独立于计划数据，不参与导入导出） */
 var NEWS_KEY="weeklyPlanner.news.v1";
@@ -1567,23 +1588,14 @@ function pickNews(list){
 }
 function fillNewsZone(el,dt){
  if(!el)return;
- var tk=keyOf(dt),yk=keyOf(addDays(dt,-1));
+ var tk=keyOf(dt),yk=keyOf(addDays(dt,-1)),m=dt.getMonth()+1,d=dt.getDate();
  var items=[];
- (newsFor(tk)||[]).forEach(function(x){if(items.length<2)items.push({t:x,ds:tk});});
- (newsFor(yk)||[]).forEach(function(x){if(items.length<3)items.push({t:x,ds:yk});});
- el.innerHTML="";
- if(!items.length){
-   var w=document.createElement("span");w.className="zlabel";w.textContent="要闻待联网更新";el.appendChild(w);
- }else{
-   var lb=document.createElement("span");lb.className="zlabel";lb.textContent="要闻";el.appendChild(lb);
-   items.forEach(function(it){
-     var a=document.createElement("a");
-     a.textContent=it.t;a.href=searchLink(it.t);a.target="_blank";a.rel="noopener";
-     a.title=it.ds+" · "+it.t+"（点击在新标签页查看）";
-     a.onclick=function(ev){ev.stopPropagation();};
-     el.appendChild(a);
-   });
- }
+ (newsFor(tk)||[]).forEach(function(x){if(items.length<2)items.push(x);});
+ (newsFor(yk)||[]).forEach(function(x){if(items.length<3)items.push(x);});
+ var txt=items.join("；")||"要闻待联网更新";
+ /* 整区一个链接：直接进百度新闻的当日要闻搜索 */
+ var href="https://www.baidu.com/s?tn=news&wd="+encodeURIComponent(m+"月"+d+"日 要闻");
+ makeTicker(el,"hr",txt,href,"百度新闻 · "+m+"月"+d+"日要闻（新标签页打开）");
  ensureNews([tk,yk],el,dt);
 }
 function ensureNews(dates,el,dt){
