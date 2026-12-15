@@ -1,19 +1,23 @@
 /* 周计划时间表 - Service Worker
- * 策略：本地缓存优先。页面导航只要本地有入口就立刻返回，网络更新放后台；
- * 所有网络请求带超时，离线或 GitHub 慢时绝不阻塞首屏。
+ * 策略：页面导航「联网优先，断网兜底」。
+ *  - 联网：每次打开都向服务器取最新页面（带超时），拿到就返回新页面并写入当前缓存，
+ *    这样发新版本后手机上直接就能更新，不需要清 Chrome 缓存，也不会丢本地数据；
+ *  - 断网 / GitHub 慢或打不开：几秒内自动回退到本地缓存，秒开且离线可用。
  * 关键：升级版本时若网络不通，新缓存从旧缓存迁移；只有确认新缓存有入口
  * 才删除旧缓存，避免「新缓存空 + 旧缓存被删」导致彻底打不开。
  */
-var CACHE = "weekly-planner-v25";
+var CACHE = "weekly-planner-v26";
 var CORE = ["./", "./index.html", "./weekly-planner.html", "./manifest.webmanifest", "./icon.svg"];
-var TIMEOUT = 3500;
+var TIMEOUT = 3000;
+var NAV_TIMEOUT = 3500;
 
 function putCache(key, res) {
   if (!res || !res.ok) return;
-  caches.open(CACHE).then(function (c) { c.put(key, res.clone()); }).catch(function () {});
+  var copy = res.clone();
+  caches.open(CACHE).then(function (c) { c.put(key, copy); }).catch(function () {});
 }
 
-/* 带超时的网络请求：超时即放弃，交给缓存兜底 */
+/* 带超时的网络请求（no-store 绕过 HTTP 缓存）；超时即放弃，交给缓存兜底 */
 function net(req, ms) {
   var ac = (typeof AbortController !== "undefined") ? new AbortController() : null;
   var timer = setTimeout(function () { if (ac) ac.abort(); }, ms || TIMEOUT);
@@ -34,6 +38,12 @@ function hasEntry(name) {
 /* 从所有版本缓存里找入口页：老版本缓存也能救急，不限定当前版本 */
 function findEntry() {
   return caches.keys().then(function (keys) {
+    /* 当前版本优先，其次新版本优先 */
+    keys.sort(function (a, b) {
+      if (a === CACHE) return -1;
+      if (b === CACHE) return 1;
+      return a < b ? 1 : -1;
+    });
     return keys.reduce(function (chain, k) {
       return chain.then(function (found) {
         if (found) return found;
@@ -101,34 +111,40 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  /* 页面导航：本地有缓存就秒出，后台再更新，不等待 GitHub */
+  /* 页面导航：联网优先（每次检查更新），断网/超时回退本地缓存 */
   if (req.mode === "navigate") {
     e.respondWith(
-      caches.match(req).then(function (hit) {
-        if (hit) {
-          net(req, TIMEOUT).then(function (res) { putCache(req, res); }).catch(function () {});
-          return hit;
+      net(req, NAV_TIMEOUT).then(function (res) {
+        if (res && res.ok) {
+          putCache(req, res);
+          putCache("./index.html", res);
+          return res;
         }
-        return findEntry().then(function (entry) {
-          if (entry) {
-            net(req, TIMEOUT).then(function (res) { putCache(req, res); }).catch(function () {});
-            return entry;
-          }
-          return net(req, TIMEOUT).then(function (res) {
-            putCache(req, res);
-            return res;
-          }).catch(function () {
-            return findEntry();
-          });
+        throw new Error("bad navigation response");
+      }).catch(function () {
+        return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+          return hit || findEntry();
+        }).then(function (hit) {
+          if (hit) return hit;
+          return new Response(
+            '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font:15px/1.6 sans-serif;padding:24px;color:#334155"><b>当前网络不可用</b><p>页面还没有缓存成功。请联网后再打开一次，之后即可离线使用；已填写的计划保存在本机，不会丢失。</p></body>',
+            { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
+          );
         });
       })
     );
     return;
   }
 
+  /* sw.js 本身永远走网络，避免拿到旧脚本 */
+  if (url.pathname.slice(-6) === "/sw.js" || url.pathname === "/sw.js") {
+    e.respondWith(net(req, TIMEOUT).catch(function () { return caches.match(req); }));
+    return;
+  }
+
   /* 静态资源：缓存优先 + 后台更新；未缓存时网络带超时 */
   e.respondWith(
-    caches.match(req).then(function (cached) {
+    caches.match(req, { ignoreSearch: true }).then(function (cached) {
       if (cached) {
         net(req, TIMEOUT).then(function (res) { putCache(req, res); }).catch(function () {});
         return cached;
