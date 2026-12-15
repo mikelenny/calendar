@@ -61,6 +61,10 @@
   .sres .rep{color:#b45309;font-size:10px;white-space:nowrap;}
   .sres-tools{display:flex;gap:6px;padding:7px 10px;background:#f8fafc;border-bottom:1px solid var(--line);position:sticky;top:0;}
   .sres-tools .btn{padding:3px 7px;font-size:11px;}
+  .sres-replace{display:flex;gap:5px;align-items:center;padding:6px 10px;background:#fff;border-bottom:1px solid var(--line);}
+  .sres-replace input{flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;padding:4px 7px;font-size:12px;background:#fff;}
+  .sres-replace input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}
+  .sres-replace .btn{padding:4px 8px;font-size:11px;white-space:nowrap;}
   .sres-empty{padding:12px;color:var(--muted);font-size:12px;text-align:center;}
 
   /* 批量条 */
@@ -97,18 +101,20 @@
   .hday.hday-full{padding:3px 8px;text-align:left;}
   .hday-full .hzone{flex:1 1 0;min-width:0;font-size:10px;line-height:1.3;color:#475569;}
   .hday-full .hzone.hr{text-align:right;}
-  /* 事件/要闻各占一行，整区一个链接；超长内容在行内滚动，靠日期一侧截断 */
-  .hday-full .zticker{position:relative;display:block;width:100%;height:14px;line-height:14px;overflow:hidden;white-space:nowrap;text-decoration:none;color:#b45309;}
-  .hday-full .hzone.hr .zticker{color:#0f766e;text-align:right;}
+  /* 事件/要闻各占一行；每条要闻各有链接，超长时整行滚动，靠日期/屏幕边缘截断 */
+  .hday-full .zticker{position:relative;display:block;width:100%;height:14px;line-height:14px;overflow:hidden;white-space:nowrap;}
   .hday-full .ztrack{display:inline-flex;white-space:nowrap;will-change:transform;}
   .hday-full .ztrack.roll{animation-name:zroll;animation-timing-function:linear;animation-iteration-count:infinite;}
   .hday-full .zseg{display:inline-block;white-space:nowrap;padding-right:2.2em;}
+  .hday-full .zitem{color:#b45309;text-decoration:none;}
+  .hday-full .hzone.hr .zitem{color:#0f766e;}
+  .hday-full .zitem:hover{text-decoration:underline;}
+  .hday-full .zsep{color:#94a3b8;}
   @keyframes zroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
   /* 省略号固定在条带右端：左侧正好靠日期，右侧落在屏幕外缘 */
   .hday-full .zticker.clip::after{content:"…";position:absolute;top:0;right:0;padding-left:2px;background:#fbfcfe;pointer-events:none;}
   .hday.today .zticker.clip::after{background:var(--today-head);}
   .hday.sel .zticker.clip::after{background:#dbeafe;}
-  .hday-full .zticker:hover{text-decoration:underline;}
   .hday-full .hmid{flex:0 0 auto;padding:0 8px;text-align:center;white-space:nowrap;line-height:14px;}
   .hday-full .hmid .d1{font-size:13px;}
   .hday-full .hmid .d2{display:inline;margin-left:3px;font-size:10px;color:var(--muted);}
@@ -338,7 +344,6 @@
     <button class="btn" id="btnImport">导入</button>
     <button class="btn" id="btnPrint">打印</button>
     <button class="btn icon" id="btnHelp" title="说明">?</button>
-    <button class="btn danger" id="btnClear">清空本周</button>
     <input type="file" id="fileInput" accept="application/json" style="display:none;">
   </div>
   <div class="batchbar" id="batchbar">
@@ -371,6 +376,8 @@
     <label class="check"><input type="checkbox" id="setMarks" checked> 时间标记</label>
     <label class="check"><input type="checkbox" id="setTodayHi" checked> 高亮今天</label>
     <button class="btn" id="btnResetSettings" title="只恢复默认设置，不删除计划和行列尺寸">恢复默认值</button>
+    <button class="btn danger" id="btnClear" title="只清空当前显示的这一周，其它周不受影响">清空本周</button>
+    <button class="btn danger" id="btnClearAll" title="删除全部周的计划、重复规则、备注，并恢复默认设置">清空所有数据</button>
   </div>
 </div>
 
@@ -450,10 +457,10 @@
       <li><b>跨行时长</b>：跨行下拉的时长标注随单元格精度自动变化（如 30 分钟精度下 5 格 = 2.5 小时），选“自定义…”可填任意格数。</li>
       <li><b>周/日视图</b>：按钮显示当前视图（周视图 / 日视图），点击切换；日视图时用旁边下拉选星期。点左上角“现在时间”可一键回到今天（日视图回当日、周视图回本周），并同时打开日历。</li>
       <li><b>日历</b>：点左上角时间按钮弹出当月日历（手机端接近全屏）。橘色=今天，淡黄=周一至周五，半黄半绿=周六，浅绿=周日与法定节假日。每格第一行是节日 / 节气 / 纪念日，第二行是“历史上的今天”关键词，点文字在新标签页打开；点日期跳到当日视图，‹ › 翻月，“今天”一键回到今天。最左一列“第一周…第六周”按钮：点一下直接进入该周的周视图。</li>
-      <li><b>日视图表头</b>：整块只有一行高——星期和日期并排居中，左边是当天历史事件、右边是昨天到今天的重要新闻（偏科技/文化/时政/教育，已过滤娱乐与游戏），各用“；”连成一行；太长时整行滚动并截断。整区只有一个链接：左边进百度“历史上的今天”，右边进百度新闻聚合首页，新标签页打开。“要闻”联网时自动获取并缓存，离线也能看上次结果。日视图的备注列约 2–4 个字宽，不占太多屏幕。</li>
+      <li><b>日视图表头</b>：整块只有一行高——星期和日期并排居中，左边是当天历史事件、右边是昨天到今天的学生相关要闻（优先科技/教育/文化/时政，已过滤娱乐与游戏），各用“；”连成一行；太长时整行滚动并截断。历史事件整条链到百度“历史上的今天”；要闻每条各自链接到百度新闻里该条的搜索结果，新标签页打开。“要闻”联网时从多个镜像抓取当天新闻（只接受日期完全匹配的稿件），缓存 30 分钟；当天每 10 分钟检查一次、切回页面时立即检查，过期就自动重抓，离线则看上次结果。明天及以后打开对应日期会自动抓取当天新闻。日视图的备注列约 2–4 个字宽，不占太多屏幕。</li>
       <li><b>精度切换</b>：设置里改单元格精度（5/10/15/30 分钟或 1 小时）时，已有计划按实际起止时间重新落格，时长不变；若多条计划挤进同一格，会在格内上下叠加（半格 / 1/4 格），格子太矮时自动改成一行的“语文 / 数学”，点其中一段可单独编辑。每段都记住真实起止时间，切回细精度会自动拆回原来的格子，备注同样拆回原行。</li>
       <li><b>汇总</b>：只有点顶部“本周汇总”才在按钮下方弹出，再点或点关闭收起；先按内容累计时长（如“语文 8.5 小时”），再按星期列出明细。累计按“全字段”精确归类：“语文”和“语文考试”各自独立，互不合并。</li>
-      <li><b>手机/离线</b>：7 列自适应铺满、表头滚动时吸顶固定、顶部按钮可左右滑动；数据本地保存打开即读，页面由缓存秒开。</li>
+      <li><b>手机/离线</b>：7 列自适应铺满、表头滚动时吸顶固定、顶部按钮可左右滑动；数据本地保存打开即读，页面由缓存秒开。首次联网打开后即离线可用；GitHub 打不开时直接从本地缓存启动，更新版本时若正断网也不会清除旧缓存。</li>
     </ul>
     <div class="foot"><button class="btn primary" id="helpClose">知道了</button></div>
   </div>
@@ -480,14 +487,20 @@ function cellText(c){
  return c.text||"";
 }
 /* 叠加格里的分块按真实起止时间排成上下不重叠的条带（后一段不会盖住前一段） */
-function partBands(c,startMin,cellMin){
+function partBands(c,startMin,cellMin,tight){
  var arr=(c.parts||[]).map(function(p,i){
    var a=(p.a!=null?p.a:startMin+(p.f0||0)*cellMin);
    var b=(p.b!=null?p.b:startMin+(p.f1==null?1:p.f1)*cellMin);
    if(b<a){var t=a;a=b;b=t;}
    return {idx:i,p:p,a:a,b:b};
  }).sort(function(x,y){return x.a-y.a||x.b-y.b;});
- var minH=1/Math.max(2,arr.length),prev=0,out=[];
+ /* tight=已传入真实起止区间时：若各段首尾相接（不重叠），按真实时长比例画，
+    绝不把 25min 早读撑成半格；若真实重叠（同一时段两条计划），仍用 1/n 均分
+    堆叠，保证每段都看得见（如「语文/数学」叠加）。 */
+ var disjoint=true;
+ for(var i=1;i<arr.length;i++){if(arr[i].a<arr[i-1].b-1e-6){disjoint=false;break;}}
+ var minH=(tight&&disjoint)?0.04:(1/Math.max(2,arr.length));
+ var prev=0,out=[];
  arr.forEach(function(it){
    var f0=Math.max(0,Math.min(1,(it.a-startMin)/cellMin));
    var f1=Math.max(0,Math.min(1,(it.b-startMin)/cellMin));
@@ -504,6 +517,10 @@ function stylePart(el,p){
  if(p.italic)el.style.fontStyle="italic";
  if(p.font)el.style.fontFamily=p.font;
  if(p.size)el.style.fontSize=p.size+"px";
+ /* 分块必须带上自己的背景色：切到粗精度后一条计划会被拆成 parts，
+    若分块不含 bg，就会透出外框的默认浅黄底，原来的绿/蓝/粉等单元格颜色在
+    切换精度后凭空变掉。每个已保存的格都有 bg，直接还原它。 */
+ if(p.bg)el.style.backgroundColor=p.bg;
 }
 function itemName(t){return String(t==null?"":t).replace(/[\s\u3000]+/g," ").trim();}
 /* 叠加分块统一带绝对起止（a/b，分钟）：来回切精度、汇总时长都按真实时间算，不丢边界 */
@@ -618,7 +635,7 @@ function ovKey(wk,d,s){return wk+"|"+d+"-"+s;}
 /* 取得某周某格的有效数据（不创建） */
 function cellAt(wk,d,s){
  var ov=state.overrides[ovKey(wk,d,s)];
- if(ov)return ov; /* 例外：null 表示删除该重复格；对象表示该周独立内容 */
+ if(ov!==undefined)return ov||null; /* 例外：null 表示删除该重复格；对象表示该周独立内容 */
  var w=state.weeks[wk];
  if(w&&w.cells[ck(d,s)])return w.cells[ck(d,s)];
  var r=ruleFor(d,s,wk);
@@ -714,6 +731,7 @@ function render(){
  cols.style.gridTemplateColumns=tpl;
 
  var todayIdx=(new Date().getDay()+6)%7;
+ var isNowWeek=state.activeWeek===keyOf(mondayOf(new Date()));
  var mon=parseKey(state.activeWeek),sun=addDays(mon,6);
 
  head.innerHTML="";
@@ -726,7 +744,7 @@ function render(){
     el.onclick=function(day){return function(){restoreCol(day);};}(d);
   }else{
     var dt=addDays(mon,d);
-    el=document.createElement("div");el.className="hday"+((s.todayHi&&d===todayIdx)?" today":"");
+    el=document.createElement("div");el.className="hday"+((s.todayHi&&isNowWeek&&d===todayIdx)?" today":"");
     el.dataset.day=d;
     /* 日视图表头：星期前面列当日历史事件，星期日期居中，日期后面列昨天到今天要闻 */
     if(s.viewMode==="day"&&d===s.dayIndex){
@@ -800,6 +818,25 @@ function render(){
   var cc=cellAt(state.activeWeek,day,ss);
   if(hasPlan(cc)){var sp0=Math.max(1,Math.min(cc.span||1,total-ss));for(var i=1;i<sp0;i++)if(ss+i<total)covered[day][ss+i]=true;}
  }
+ /* 叠加格用真实起止时间(a/b)绘制外框，并把已绘制的真实区间记下来。
+    后续槽位若发现自己的真实内容已被某个叠加格完整覆盖，说明它是同一计划的
+    另一份表示（本地格与重复规则同时存在），跳过以免重复渲染。 */
+ var paintedReal=[[],[],[],[],[],[],[]];
+ function partRange(c,baseMin,cellMin){
+   if(!c.parts||!c.parts.length)return {a:baseMin,b:baseMin+cellMin};
+   var a=Infinity,b=-Infinity;
+   c.parts.forEach(function(p){
+     var pa=(p.a!=null?p.a:baseMin+(p.f0||0)*cellMin);
+     var pb=(p.b!=null?p.b:baseMin+(p.f1==null?1:p.f1)*cellMin);
+     if(pb<pa){var t=pa;pa=pb;pb=t;}
+     if(pa<a)a=pa;if(pb>b)b=pb;
+   });
+   if(!isFinite(a))return {a:baseMin,b:baseMin+cellMin};
+   return {a:a,b:b};
+ }
+ function realDone(day,a,b){
+   return paintedReal[day].some(function(r){return a>=r[0]-1e-6&&b<=r[1]+1e-6;});
+ }
  for(var day2=0;day2<7;day2++){
   var el2;
   if(hiddenCols[day2]){
@@ -809,7 +846,7 @@ function render(){
     if(s.viewMode==="day"&&day2!==s.dayIndex)el2.classList.add("dayoff");
     cols.appendChild(el2);continue;
   }
-  el2=document.createElement("div");el2.className="daycol"+((s.todayHi&&day2===todayIdx)?" today":"");
+  el2=document.createElement("div");el2.className="daycol"+((s.todayHi&&isNowWeek&&day2===todayIdx)?" today":"");
   el2.style.height=layout.height+"px";
   /* 列内时间标记：整点粗体小时，其余显示分钟数（随精度） */
   if(s.showMarks){
@@ -829,8 +866,22 @@ function render(){
     var ln=document.createElement("div");ln.className="hline";ln.style.top=layout.slots[i2].top+"px";area.appendChild(ln);
   }
   for(var slot2=0;slot2<total;slot2++){
-    if(layout.slots[slot2].hidden||covered[day2][slot2])continue;
-    var c=cellAt(state.activeWeek,day2,slot2) || null;
+    if(layout.slots[slot2].hidden)continue;
+    var cAt=cellAt(state.activeWeek,day2,slot2);
+    if(!hasPlan(cAt)){
+      /* 空槽位：被跨格叠加块真实覆盖到就跳过，避免重复画空白底框 */
+      if(covered[day2][slot2])continue;
+      cAt=null;
+    }
+    /* 被前面的叠加格覆盖到的槽位：只有当它自身内容"没被"真实时间覆盖时才渲染。
+       周一的物理校(490-535)与早读(465-490)首尾相接、未被覆盖 → 照常显示；
+       周三英语校(490-535)已整段落在合并叠加格里 → 跳过，避免画两遍。 */
+    if(covered[day2][slot2]&&cAt){
+      var cBase=state.settings.startHour*60+slot2*state.settings.slotMin;
+      var cRng=partRange(cAt,cBase,Math.max(1,state.settings.slotMin*(cAt.span||1)));
+      if(realDone(day2,cRng.a,cRng.b))continue;
+    }
+    var c=cAt||null;
     if(!hasPlan(c))c=null;
     var cell=document.createElement("div");
     cell.className="cell";cell.contentEditable=multiMode?"false":"true";cell.spellcheck=false;
@@ -840,17 +891,29 @@ function render(){
     cell.style.top=layout.slots[slot2].top+"px";
     cell.style.height=Math.max(8,layout.slots[slot2+sp2].top-layout.slots[slot2].top-2)+"px";
     applyCellStyle(cell,c);
-    /* 叠加格：按真实时间排条带；条带太矮写不下字时改成行内「语文 / 数学」显示 */
+    /* 叠加格：外框按各 part 的真实起止绘制，不再画满整格，避免把首尾空白算进时长；
+       各段按真实时长比例排布，太矮时改成行内「语文 / 数学」显示 */
     if(c&&c.parts&&c.parts.length){
       cell.classList.add("has-parts");
       cell.contentEditable="false";
+      /* 分块自带的自定义边框色（如早读 #374151）要保留，不能合并后统一变黑 */
+      var pFrame="";
+      c.parts.forEach(function(p){if(p.frame&&!pFrame)pFrame=p.frame;});
+      if(pFrame)cell.style.borderColor=pFrame;
       var baseMin=state.settings.startHour*60+slot2*state.settings.slotMin;
       var cellMin=Math.max(1,state.settings.slotMin*sp2);
-      var bands=partBands(c,baseMin,cellMin);
-      var endTop=(layout.slots[Math.min(total,slot2+sp2)]||layout.slots[slot2]).top;
-      var cellPx=Math.max(8,endTop-layout.slots[slot2].top-2);
+      var rng=partRange(c,baseMin,cellMin);
+      /* 把真实区间映射到像素：整格高度对应 cellMin 分钟，外框只画真实内容那段 */
+      var pxPerMin=(layout.slots[slot2+sp2].top-layout.slots[slot2].top)/cellMin;
+      var realTop=layout.slots[slot2].top+(rng.a-baseMin)*pxPerMin;
+      var realH=Math.max(8,(rng.b-rng.a)*pxPerMin-2);
+      cell.style.top=realTop+"px";
+      cell.style.height=realH+"px";
+      paintedReal[day2].push([rng.a,rng.b]);
+      var bands=partBands(c,rng.a,Math.max(1,rng.b-rng.a),true);
+      var cellPx=realH;
       var flow=bands.length>1&&cellPx/bands.length<15;
-      var solo=(bands.length===1&&(bands[0].top>0.001||bands[0].top+bands[0].h<0.999));
+      var solo=false; /* 外框已按真实区间绘制，单段也保留边框，不再取消 */
       if(solo){cell.style.border="none";cell.style.background="";}
       if(flow){
         cell.classList.add("flow");
@@ -1043,17 +1106,38 @@ function updateNow(){
  var nl=document.getElementById("nowline");if(!nl)return;
  var s=state.settings,start=s.startHour*60,total=rows(),pos=(mins-start)/s.slotMin;
  var sl=Math.floor(pos),hidden=layout&&layout.slots[sl]&&layout.slots[sl].hidden;
- if(!s.todayHi||pos<0||pos>total||hidden){nl.style.display="none";}
+ var todayIdx=(d.getDay()+6)%7;
+ var isCurWeek=state.activeWeek===keyOf(mondayOf(d));
+ var dayVisible=s.viewMode!=="day"||s.dayIndex===todayIdx;
+ var showLine=s.todayHi&&isCurWeek&&dayVisible&&pos>=0&&pos<total&&!hidden;
+ if(!showLine){nl.style.display="none";}
  else{
    nl.style.display="block";
    nl.style.top=(layout.slots[sl].top+(pos-sl)*slotH(sl))+"px";
    nl.querySelector(".t").textContent=pad(d.getHours())+":"+pad(d.getMinutes());
  }
- var todayIdx=(d.getDay()+6)%7;
+ /* 只高亮“今天这一列”里真实时间覆盖当前时刻的那一格（叠加格按各分块真实 a/b 判断） */
+ var active=s.todayHi&&!multiMode&&isCurWeek&&dayVisible&&mins>=start&&mins<start+total*s.slotMin;
  document.querySelectorAll(".cell").forEach(function(e){
-  var st=+e.dataset.slot,sp=+e.dataset.span,day=+e.dataset.day;
-  var on=s.todayHi&&!multiMode&&sl>=0&&sl<total&&sl>=st&&sl<st+sp;
-  e.classList.toggle("now",!!on);e.classList.toggle("strong",!!(on&&day===todayIdx));
+  var on=false;
+  if(active&&+e.dataset.day===todayIdx){
+    var slot=+e.dataset.slot,span=+e.dataset.span;
+    var baseMin=start+slot*s.slotMin,cellMin=Math.max(1,span*s.slotMin);
+    var c=cellAt(state.activeWeek,todayIdx,slot);
+    if(c&&c.parts&&c.parts.length){
+      var hit=false;
+      c.parts.forEach(function(p){
+        var a=(p.a!=null?p.a:baseMin+(p.f0||0)*cellMin);
+        var b=(p.b!=null?p.b:baseMin+(p.f1==null?1:p.f1)*cellMin);
+        if(b<a){var t=a;a=b;b=t;}
+        if(mins>=a&&mins<b)hit=true;
+      });
+      on=hit;
+    }else{
+      on=mins>=baseMin&&mins<baseMin+cellMin;
+    }
+  }
+  e.classList.toggle("now",!!on);e.classList.toggle("strong",!!on);
  });
 }
 
@@ -1296,9 +1380,72 @@ function placeResults(){
  box.style.left=Math.max(6,Math.min(r.left,window.innerWidth-w-6))+"px";
  box.style.top=Math.min(r.bottom+4,window.innerHeight-40)+"px";
 }
+var searchReplaceVal="";
+function reEsc(s){return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}
+function eachStoredPlan(fn){
+ (state.rules||[]).forEach(function(r){if(r&&r.data&&typeof r.data==="object")fn(r.data);});
+ Object.keys(state.weeks||{}).forEach(function(wk){
+  var cells=(state.weeks[wk]&&state.weeks[wk].cells)||{};
+  Object.keys(cells).forEach(function(k){var c=cells[k];if(c&&typeof c==="object")fn(c);});
+ });
+ Object.keys(state.overrides||{}).forEach(function(k){
+  var v=state.overrides[k];if(v&&typeof v==="object")fn(v);
+ });
+}
+function replaceInData(c,q,rep,doMutate,st){
+ var src=reEsc(q),touched=false;
+ function one(s){
+  if(typeof s!=="string"||!s)return s;
+  var rx=new RegExp(src,"gi"),m=s.match(rx);
+  if(!m)return s;
+  st.hits+=m.length;touched=true;
+  if(!doMutate)return s;
+  rx.lastIndex=0;
+  return s.replace(rx,function(){return rep;});
+ }
+ var nt=one(c.text);if(doMutate)c.text=nt;
+ if(c.parts&&c.parts.length){
+  c.parts.forEach(function(p){
+   if(!p||typeof p!=="object")return;
+   var npt=one(p.text);if(doMutate)p.text=npt;
+  });
+ }
+ if(touched)st.items++;
+}
+function replaceAllFromSearch(){
+ var q=(document.getElementById("searchInput").value||"").trim();
+ if(!q){alert("请先输入要搜索的关键字");return;}
+ var rep=searchReplaceVal;
+ var dry={hits:0,items:0};
+ eachStoredPlan(function(c){replaceInData(c,q,rep,false,dry);});
+ if(!dry.hits){alert("没有找到可替换的内容");return;}
+ var repShow=rep===""?"（空）":"「"+rep+"」";
+ if(!confirm("确定把全部 "+dry.items+" 条计划中的「"+q+"」替换为"+repShow+"？共 "+dry.hits+" 处。"))return;
+ var st={hits:0,items:0};
+ eachStoredPlan(function(c){replaceInData(c,q,rep,true,st);});
+ save();
+ /* 替换后按当前搜索词重新定位结果 */
+ searchRes=searchAll(q);searchIdx=0;
+ document.getElementById("searchCount").textContent=searchRes.length?("1/"+searchRes.length):"";
+ if(searchRes.length){
+   if(!multiMode)document.getElementById("btnMulti").click();
+   searchRes.forEach(function(r){sel.cells[cellSelKey(r.d,r.s,r.wk)]=true;});
+ }else{
+   clearSel();
+   if(multiMode)document.getElementById("btnMulti").click();
+ }
+ render();applySearch();renderSearchList();updateSelVisual();
+ alert("已替换 "+st.hits+" 处（"+st.items+" 条计划）");
+}
 function renderSearchList(){
  var box=document.getElementById("searchResults");box.innerHTML="";
- if(!searchRes.length){box.innerHTML='<div class="sres-empty">无结果</div>';placeResults();return;}
+ var rw=document.createElement("div");rw.className="sres-replace";
+ var rin=document.createElement("input");rin.type="text";rin.id="replaceInput";rin.placeholder="替换为…（可留空删除）";rin.autocomplete="off";rin.value=searchReplaceVal;
+ rin.oninput=function(){searchReplaceVal=rin.value;};
+ var rb=document.createElement("button");rb.className="btn danger";rb.id="btnReplaceAll";rb.textContent="全部替换";
+ rb.onclick=function(e){e.preventDefault();replaceAllFromSearch();};
+ rw.appendChild(rin);rw.appendChild(rb);box.appendChild(rw);
+ if(!searchRes.length){var em=document.createElement("div");em.className="sres-empty";em.textContent="无结果";box.appendChild(em);placeResults();return;}
  var tools=document.createElement("div");tools.className="sres-tools";
  var b1=document.createElement("button");b1.className="btn";b1.textContent="全选结果";
  b1.onclick=function(){enterMulti();searchRes.forEach(function(r){sel.cells[cellSelKey(r.d,r.s,r.wk)]=true;});updateSelVisual();};
@@ -1539,22 +1686,29 @@ function dayTag(y,m,d){
 }
 
 /* ---------- 日视图表头：星期前=当日历史事件，星期后=昨天到今天要闻 ---------- */
-/* 整区一个链接，内容拼成一行并用 CSS 滚动；内容长于容器时在靠日期一侧截断 */
-function makeTicker(el,side,txt,href,title){
+/* 每条各自链接，拼成一行并用 CSS 滚动；内容长于容器时在边缘截断 */
+function makeTicker(el,side,items){
  if(!el)return;
  el.innerHTML="";
- var a=document.createElement("a");
- a.className="zticker "+side;a.href=href;a.target="_blank";a.rel="noopener";a.title=title;
+ var box=document.createElement("div");box.className="zticker "+side;
  var track=document.createElement("span");track.className="ztrack";
- var seg=document.createElement("span");seg.className="zseg";seg.textContent=txt;
- track.appendChild(seg);a.appendChild(track);el.appendChild(a);
- a.onclick=function(ev){ev.stopPropagation();};
+ var seg=document.createElement("span");seg.className="zseg";
+ items.forEach(function(it,i){
+   if(i){var sp=document.createElement("span");sp.className="zsep";sp.textContent="；";seg.appendChild(sp);}
+   var a=document.createElement("a");
+   a.className="zitem";a.textContent=it.t;a.href=it.href;a.target="_blank";a.rel="noopener";a.title=it.title||it.t;
+   a.onclick=function(ev){ev.stopPropagation();};
+   seg.appendChild(a);
+ });
+ track.appendChild(seg);box.appendChild(track);el.appendChild(box);
+ el.onclick=function(ev){ev.stopPropagation();};
  setTimeout(function(){
-   if(!a.isConnected)return;
-   var w=seg.getBoundingClientRect().width,cw=a.clientWidth;
+   if(!box.isConnected)return;
+   var w=seg.getBoundingClientRect().width,cw=box.clientWidth;
    if(w<=cw+2)return; /* 放得下就不滚动 */
-   a.classList.add("clip");
-   track.appendChild(seg.cloneNode(true));
+   box.classList.add("clip");
+   var clone=seg.cloneNode(true);clone.setAttribute("aria-hidden","true");
+   track.appendChild(clone);
    track.classList.add("roll");
    track.style.animationDuration=Math.max(8,Math.round(w/45))+"s";
  },0);
@@ -1565,16 +1719,26 @@ function fillHistZone(el,dt){
  var list=[];
  he.items.slice(0,he.fest?2:3).forEach(function(it){list.push(it.t);});
  if(he.fest)list.push(he.fest);
- makeTicker(el,"hl",list.join("；")||"历史上的今天",searchLink("历史上的今天 "+m+"月"+d+"日"),"百度历史上的今天 · "+m+"月"+d+"日（新标签页打开）");
+ makeTicker(el,"hl",[{t:list.join("；")||"历史上的今天",href:searchLink("历史上的今天 "+m+"月"+d+"日"),title:"百度历史上的今天 · "+m+"月"+d+"日（新标签页打开）"}]);
 }
 /* 要闻缓存（独立于计划数据，不参与导入导出） */
 var NEWS_KEY="weeklyPlanner.news.v1";
 var NEWS_BAD=["明星","艺人","网红","恋情","离婚","结婚","怀孕","生子","演唱会","综艺","选秀","票房","剧集","电视剧","电影","偶像","粉丝","游戏","电竞","主播","带货","绯闻","塌房","热播","开播","杀青","台独","港独","疆独","藏独","法轮","六四","文革","示威","抗议","骚乱","游行"];
-var NEWS_GOOD=["科技","航天","教育","高校","学生","科研","文化","文物","考古","非遗","气象","交通","经济","产业","芯片","人工智能","医学","健康","环境","能源","发射","卫星","大学","研究","政策","博物馆","图书馆","高铁","地铁","机场","农业","就业","招聘","考试","高考","冠军","赛事"];
+var NEWS_GOOD=["科技","航天","教育","高校","学生","科研","文化","文物","考古","非遗","气象","交通","经济","产业","芯片","人工智能","医学","健康","环境","能源","发射","卫星","大学","研究","政策","博物馆","图书馆","高铁","地铁","机场","农业","就业","招聘","考试","高考","冠军","赛事","青少年","中学生","中考","教师","教材","科普","天文","物理","化学","生物","历史","地理","语文","数学","英语","科技馆"];
 var newsCache=(function(){try{return JSON.parse(localStorage.getItem(NEWS_KEY))||{};}catch(e){return {};}})();
+/* 缓存时效：当天新闻 30 分钟更新一次；历史日期只抓一次。内置快照只作离线兜底，不阻止联网更新 */
+var NEWS_TIME_KEY="weeklyPlanner.news.time.v1",NEWS_TTL=30*60*1000;
+var NEWS_SOURCES=["https://60s.crystelf.top/v2/60s","https://60s.okbaike.com/v2/60s","https://60s.viki.moe/v2/60s","https://60s.mizhoubaobei.top/v2/60s"];
+var newsTimes=(function(){try{return JSON.parse(localStorage.getItem(NEWS_TIME_KEY))||{};}catch(e){return {};}})();
 var newsPending={},newsFailUntil=0;
 function saveNewsCache(){try{localStorage.setItem(NEWS_KEY,JSON.stringify(newsCache));}catch(e){}}
+function saveNewsTimes(){try{localStorage.setItem(NEWS_TIME_KEY,JSON.stringify(newsTimes));}catch(e){}}
 function newsFor(ds){return newsCache[ds]||NEWS_SEED[ds]||null;}
+function newsNeedFetch(ds){
+ if(newsPending[ds])return false;
+ if(!newsCache[ds])return true; /* 只有快照不算联网缓存 */
+ return ds===keyOf(new Date())&&Date.now()-(newsTimes[ds]||0)>=NEWS_TTL;
+}
 function pickNews(list){
  var cand=[];
  (list||[]).forEach(function(it){
@@ -1586,38 +1750,64 @@ function pickNews(list){
  cand.sort(function(a,b){return b.sc-a.sc;});
  return cand.slice(0,3).map(function(x){return x.t;});
 }
+/* 新闻按「当天」严格隔离：切到哪天就只显示哪天的新闻，绝不用昨天/今天的顶替，
+   否则切到无缓存的日期时会看到和今天一样的内容。gen 用于丢弃切换前的异步回填。 */
+var newsGen=0;
 function fillNewsZone(el,dt){
  if(!el)return;
- var tk=keyOf(dt),yk=keyOf(addDays(dt,-1)),m=dt.getMonth()+1,d=dt.getDate();
- var items=[];
- (newsFor(tk)||[]).forEach(function(x){if(items.length<2)items.push(x);});
- (newsFor(yk)||[]).forEach(function(x){if(items.length<3)items.push(x);});
- var txt=items.join("；")||"要闻待联网更新";
- /* 整区一个链接：进百度新闻聚合首页（多来源聚合，新标签页打开） */
- var href="https://news.baidu.com/";
- makeTicker(el,"hr",txt,href,"百度新闻 · 聚合要闻（新标签页打开）");
- ensureNews([tk,yk],el,dt);
+ var myGen=++newsGen;
+ var tk=keyOf(dt),m=dt.getMonth()+1,d=dt.getDate();
+ /* 只取当天缓存，最多 3 条；没有就明确提示，不混用其它日期 */
+ var items=(newsFor(tk)||[]).slice(0,3);
+ /* 每条学生相关要闻各自一个链接：直接进百度新闻里该条的搜索结果 */
+ var links=items.map(function(x){return {t:x,href:"https://www.baidu.com/s?tn=news&wd="+encodeURIComponent(x),title:"百度新闻搜索 · "+x+"（新标签页打开）"};});
+ if(!links.length)links=[{t:"要闻待联网更新",href:"https://news.baidu.com/",title:"百度新闻（新标签页打开）"}];
+ makeTicker(el,"hr",links);
+ ensureNews([tk],el,dt,myGen);
 }
-function ensureNews(dates,el,dt){
- if(Date.now()<newsFailUntil||typeof fetch!=="function")return;
- var miss=[];
- dates.forEach(function(ds){if(!newsFor(ds)&&!newsPending[ds])miss.push(ds);});
- if(!miss.length)return;
- var left=miss.length,changed=false;
- miss.forEach(function(ds){
-  newsPending[ds]=1;
-  fetch("https://60s.viki.moe/v2/60s?date="+ds,{cache:"no-store"})
+/* 多镜像依次尝试：只接受 data.date 与请求日期完全一致的新闻，避免抓到昨天的旧稿 */
+function fetchNewsFrom(ds,src){
+ return new Promise(function(res){
+  var ctl=(typeof AbortController!=="undefined")?new AbortController():null,timer=null;
+  if(ctl)timer=setTimeout(function(){ctl.abort();res(null);},4500);
+  fetch(src+"?date="+ds,{cache:"no-store",signal:ctl?ctl.signal:undefined})
    .then(function(r){return r.ok?r.json():null;})
    .then(function(j){
-     var list=j&&j.data&&j.data.news;
-     if(!list||!list.length)return;
-     var picked=pickNews(list);
-     if(picked.length){newsCache[ds]=picked;saveNewsCache();changed=true;}
+     if(timer)clearTimeout(timer);
+     var d=j&&j.data;
+     if(d&&d.date===ds&&Array.isArray(d.news)&&d.news.length)res(d.news);else res(null);
    })
-   .catch(function(){newsFailUntil=Date.now()+5*60*1000;})
+   .catch(function(){if(timer)clearTimeout(timer);res(null);});
+ });
+}
+function fetchNewsAny(ds){
+ var i=0;
+ return new Promise(function(res){
+  function next(){
+    if(i>=NEWS_SOURCES.length)return res(null);
+    fetchNewsFrom(ds,NEWS_SOURCES[i++]).then(function(list){if(list)res(list);else next();});
+  }
+  next();
+ });
+}
+function ensureNews(dates,el,dt,myGen){
+ if(Date.now()<newsFailUntil||typeof fetch!=="function")return;
+ var miss=dates.filter(newsNeedFetch);
+ if(!miss.length)return;
+ var left=miss.length,changed=false;
+ if(myGen===undefined)myGen=newsGen;
+ miss.forEach(function(ds){
+  newsPending[ds]=1;
+  fetchNewsAny(ds).then(function(list){
+    if(list&&list.length){
+      var picked=pickNews(list);
+      if(picked.length){newsCache[ds]=picked;newsTimes[ds]=Date.now();saveNewsCache();saveNewsTimes();changed=true;}
+    }else newsFailUntil=Date.now()+5*60*1000;
+  }).catch(function(){newsFailUntil=Date.now()+5*60*1000;})
    .then(function(){
      delete newsPending[ds];
-     if(--left<=0&&changed&&el&&el.isConnected)fillNewsZone(el,dt);
+     /* 回填完成才重绘；若用户已切到别的日期（gen 变化）则不覆盖，避免新闻串到其它天 */
+     if(--left<=0&&changed&&el&&el.isConnected&&myGen===newsGen)fillNewsZone(el,dt);
    });
  });
 }
@@ -1733,27 +1923,49 @@ document.getElementById("dayPick").onchange=function(){state.settings.dayIndex=+
    多条计划落到同一格时不再互相覆盖，而是按时间比例分成上下小块（半格 / 1/4 格），
    切回细精度时再按原时间还原。 */
 function packItems(items,newSlot,newStart,newTotal){
- var groups=[],out={};
+ var out={};
+ /* 先把每条计划换算成新网格上的绝对位置，按起点排序 */
+ var arr=[];
  items.forEach(function(it){
    var rs=(it.startMin-newStart*60)/newSlot,re=(it.endMin-newStart*60)/newSlot;
    if(re<=1e-6||rs>=newTotal-1e-6)return;
    rs=Math.max(0,rs);re=Math.min(newTotal,re);
    if(re-rs<1e-6)return;
-   var base=Math.min(newTotal-1,Math.floor(rs+1e-6)),g=null;
-   for(var i=0;i<groups.length;i++)if(groups[i].base===base){g=groups[i];break;}
-   if(!g){g={base:base,items:[]};groups.push(g);}
-   g.items.push({rs:rs,re:re,data:it.data,a:it.startMin,b:it.endMin});
+   arr.push({rs:rs,re:re,data:it.data,a:it.startMin,b:it.endMin});
  });
- groups.sort(function(a,b){return a.base-b.base;});
- groups.forEach(function(g,gi){
-   var maxRe=g.base+1;
-   g.items.forEach(function(x){if(x.re>maxRe)maxRe=x.re;});
-   var span=Math.max(1,Math.ceil(maxRe-g.base-1e-6));
-   var nextBase=(gi+1<groups.length)?groups[gi+1].base:newTotal;
-   if(g.base+span>nextBase)span=Math.max(1,nextBase-g.base);
-   var first=g.items[0];
+ arr.sort(function(x,y){return x.rs-y.rs||x.re-y.re;});
+ /* 同一时段、起止与文字完全相同的条目去重（如跨周重复规则叠加出的两条相同课），
+    避免叠加格显示成「数学->物理数学->物理」。保留首次出现的一条。 */
+ var seenDup={},uniq=[];
+ arr.forEach(function(x){
+   var sig=Math.round(x.a)+"|"+Math.round(x.b)+"|"+String((x.data&&x.data.text)||"").trim();
+   if(seenDup[sig])return;
+   seenDup[sig]=true;uniq.push(x);
+ });
+ arr=uniq;
+ /* 按「实际覆盖区间」合并：只要下一条落在当前段已覆盖的格子里，就并入同一组。
+    绝不能因为下一组起点更靠前就把当前段砍短——那会让跨格计划永久丢内容。 */
+ function maxReOf(g){
+   var m=g.base+1;
+   g.items.forEach(function(x){if(x.re>m)m=x.re;});
+   return m;
+ }
+ /* 分组判断与格高都用 ceil：格高必须容纳组内每条计划的真实结束时间，
+    若用 round 会把非整格的尾部向下截断（早读 07:45-08:10 在 30min 网格被切成 1 格，
+    尾部 10min 丢失）。相邻计划互相覆盖的问题交给渲染层解决，不在这里削 span。 */
+ function spanOfGroup(g){return Math.max(1,Math.ceil(maxReOf(g)-g.base-1e-6));}
+ var groups=[];
+ arr.forEach(function(x){
+   var base=Math.min(newTotal-1,Math.floor(x.rs+1e-6));
+   var g=groups[groups.length-1];
+   if(!g||base>=g.base+spanOfGroup(g)){g={base:base,items:[]};groups.push(g);}
+   g.items.push(x);
+ });
+ groups.forEach(function(g){
+   var span=spanOfGroup(g),first=g.items[0];
    var cell=JSON.parse(JSON.stringify(first.data));
    cell.span=span;
+   /* 只有一条且刚好占满整格：保持普通格；否则拆成带绝对时间的分块 */
    var whole=(g.items.length===1&&Math.abs(first.rs-g.base)<1e-6&&Math.abs(first.re-(g.base+span))<1e-6);
    if(whole){delete cell.parts;}
    else{
@@ -1801,13 +2013,25 @@ function rescalePrecision(oldSlot,newSlot,oldStart,newStart){
  Object.keys(state.weeks).forEach(function(wk){
    var w=state.weeks[wk],byDay={};
    Object.keys(w.cells||{}).forEach(function(k){
+     if(!hasPlan(w.cells[k]))return; /* 空白占位格不参与迁移，否则会把相邻计划撑大 */
      var p=k.split("-"),d=+p[0],s=+p[1];
      (byDay[d]=byDay[d]||[]).push.apply(byDay[d],itemOf(w.cells[k],s));
    });
    var nc={};
    Object.keys(byDay).forEach(function(d){
-     var packed=packItems(byDay[d],newSlot,newStart,newTotal);
-     Object.keys(packed).forEach(function(sl){nc[d+"-"+sl]=packed[sl];});
+     /* 与规则打包保持一致：先按新起始格(base)分组再 pack。首尾相接但真实时间不重叠的
+        两条计划（如早读 07:45-08:10 + 英语校 08:10-08:55）会各自独立成格，不会被
+        强行并进一个叠加块；只有真正落在同一格的重叠内容才合成 parts。 */
+     var sub={};
+     byDay[d].forEach(function(it){
+       var rs=(it.startMin-newBase)/newSlot;
+       var b=Math.min(newTotal-1,Math.max(0,Math.floor(rs+1e-6)));
+       (sub[b]=sub[b]||[]).push(it);
+     });
+     Object.keys(sub).forEach(function(b){
+       var packed=packItems(sub[b],newSlot,newStart,newTotal);
+       Object.keys(packed).forEach(function(sl){nc[d+"-"+sl]=packed[sl];});
+     });
    });
    w.cells=nc;
    /* 备注：按真实时间拆/并——粗精度下同一行合并显示为“起床 / 地铁”，切回细精度自动分行还原 */
@@ -1836,6 +2060,7 @@ function rescalePrecision(oldSlot,newSlot,oldStart,newStart){
    var sep=k.indexOf("|"),wk=k.slice(0,sep),p=k.slice(sep+1).split("-"),d=+p[0],s=+p[1];
    var v=state.overrides[k];
    if(v&&typeof v==="object"){
+     if(!hasPlan(v))return; /* 空白例外不参与迁移 */
      var key=wk+"|"+d;
      (ovBy[key]=ovBy[key]||[]).push.apply(ovBy[key],itemOf(v,s));
    }else{
@@ -1844,8 +2069,16 @@ function rescalePrecision(oldSlot,newSlot,oldStart,newStart){
  });
  Object.keys(ovBy).forEach(function(key){
    var pp=key.split("|"),wk=pp[0],d=+pp[1];
-   var packed=packItems(ovBy[key],newSlot,newStart,newTotal);
-   Object.keys(packed).forEach(function(sl){no[wk+"|"+d+"-"+sl]=packed[sl];});
+   var sub={};
+   ovBy[key].forEach(function(it){
+     var rs=(it.startMin-newBase)/newSlot;
+     var b=Math.min(newTotal-1,Math.max(0,Math.floor(rs+1e-6)));
+     (sub[b]=sub[b]||[]).push(it);
+   });
+   Object.keys(sub).forEach(function(b){
+     var packed=packItems(sub[b],newSlot,newStart,newTotal);
+     Object.keys(packed).forEach(function(sl){no[wk+"|"+d+"-"+sl]=packed[sl];});
+   });
  });
  state.overrides=no;
  /* 3) 重复规则：按「天 + 新起始格」分组，只有真正撞到同一格时才合并叠加，
@@ -1909,7 +2142,27 @@ document.getElementById("btnShowAll").onclick=function(){
  Object.keys(state.overrides).forEach(function(k){var v=state.overrides[k];if(v&&typeof v==="object")v.hidden=false;});
  save();render();
 };
-document.getElementById("btnClear").onclick=function(){if(confirm("确定清空本周所有内容（含隐藏标记与备注）？重复计划不受影响。")){state.weeks[state.activeWeek]={title:"",cells:{},hiddenRows:{},hiddenCols:{},notes:{}};Object.keys(state.overrides).forEach(function(k){if(k.indexOf(state.activeWeek+"|")===0)delete state.overrides[k];});save();render();}};
+function clearWeekData(wk){
+ state.weeks[wk]={title:"",cells:{},hiddenRows:{},hiddenCols:{},notes:{},noteSrc:{}};
+ Object.keys(state.overrides).forEach(function(k){if(k.indexOf(wk+"|")===0)delete state.overrides[k];});
+ /* 重复规则本周生效的内容用例外屏蔽，其它周仍保持重复 */
+ state.rules.forEach(function(r){if(ruleAt(r,wk))state.overrides[ovKey(wk,r.d,r.s)]=null;});
+}
+document.getElementById("btnClear").onclick=function(){
+ if(confirm("确定清空本周所有内容（含重复计划在本周的内容、隐藏标记与备注）？其它周不受影响。")){
+   clearWeekData(state.activeWeek);save();render();
+ }
+};
+document.getElementById("btnClearAll").onclick=function(){
+ if(confirm("确定清空所有数据？将删除全部周的计划、重复规则、备注与行列尺寸，并恢复默认设置，操作不可恢复。")){
+   state=defaultState();
+   try{localStorage.removeItem(KEY);}catch(e){}
+   localStorage.setItem(KEY,JSON.stringify(state));
+   selected=null;copiedFmt=null;multiMode=false;revealMode=false;sel={cells:{},rows:{},cols:{}};
+   document.getElementById("format").classList.remove("open");
+   syncSettings();render();
+ }
+};
 document.getElementById("btnExport").onclick=function(){
  var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");
  a.href=URL.createObjectURL(blob);a.download="weekly-planner-"+state.activeWeek+".json";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
@@ -1937,12 +2190,21 @@ document.getElementById("helpClose").onclick=function(){mask.classList.remove("o
 mask.onclick=function(e){if(e.target===mask)mask.classList.remove("open");};
 
 /* 暴露只读测试钩子 */
-window.__wp={get state(){return state;},setRule:setRule,cellAt:cellAt,hasPlan:hasPlan,allSelItems:allSelItems,batchRepeat:batchRepeat,render:render,goResult:goResult,updateSummary:updateSummary,resetSizes:resetSizes,rescalePrecision:rescalePrecision,jumpToDate:jumpToDate,renderCalendar:renderCalendar};
+window.__wp={get state(){return state;},setRule:setRule,cellAt:cellAt,hasPlan:hasPlan,allSelItems:allSelItems,batchRepeat:batchRepeat,render:render,goResult:goResult,updateSummary:updateSummary,resetSizes:resetSizes,rescalePrecision:rescalePrecision,jumpToDate:jumpToDate,renderCalendar:renderCalendar,get newsCache(){return newsCache;},get newsTimes(){return newsTimes;},setNewsSources:function(a){NEWS_SOURCES=a;},setNewsFailUntil:function(v){newsFailUntil=v;},ensureNews:ensureNews,fillNewsZone:fillNewsZone,refreshTodayNews:refreshTodayNews,pickNews:pickNews,NEWS_TTL:NEWS_TTL};
 
 /* 启动：同步读取、立即渲染 */
 initSelects();syncSettings();render();
 setInterval(updateNow,30000);
-document.addEventListener("visibilitychange",function(){if(!document.hidden)updateNow();});
+/* 当天新闻：每 10 分钟检查一次（超过 30 分钟缓存就重抓），切回标签页时立即检查 */
+function refreshTodayNews(){
+ if(document.hidden||state.settings.viewMode!=="day")return;
+ var now=new Date();
+ if(state.activeWeek!==keyOf(mondayOf(now))||state.settings.dayIndex!==(now.getDay()+6)%7)return;
+ var el=document.querySelector(".hday.hday-full .hzone.hr");
+ if(el&&el.isConnected)fillNewsZone(el,now);
+}
+setInterval(refreshTodayNews,10*60*1000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden){updateNow();refreshTodayNews();}});
 window.addEventListener("resize",function(){if(selected&&!multiMode)positionPanel();syncTopbar();});
 /* 立即注册离线缓存，不等 load/网络；已缓存时由 SW 先返本地页面，再后台更新 */
 if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(function(){});
