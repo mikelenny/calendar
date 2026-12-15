@@ -10,10 +10,13 @@
 <style>
   :root{
     --paper:#ffffff;--ink:#000000;--muted:#8b96a5;--line:#d7dee8;--line-strong:#aebacb;
-    --accent:#2563eb;--accent-soft:#eaf1ff;--danger:#ef4444;--danger-soft:#fff1f1;
-    --today-head:#ffe9b0;--mark-w:22px;--rail-w:116px;--rail-w-day:76px;--cell-h:34px;--cell-font:13px;--topbar-h:120px;
+    --accent:#2563eb;--accent-soft:#eaf1ff;--danger:#ef4444;--danger-soft:#ffe4e4;
+    /* 所有“今天/当前时刻”类高亮统一用醒目的红色 */
+    --hi:#ef4444;--hi-deep:#b91c1c;--hi-soft:#ffd4d4;--hi-tint:#fff1f1;
+    --today-head:#ffd4d4;--mark-w:22px;--rail-w:116px;--rail-w-day:76px;--cell-h:34px;--cell-font:13px;--topbar-h:120px;
     --shadow:0 6px 24px rgba(31,41,55,.10);
   }
+  .lbl-short{display:none;}
   *{box-sizing:border-box;}
   /* 日视图只有一列，备注列单独加宽（手机端更明显） */
   body.view-day{--rail-w:var(--rail-w-day);}
@@ -38,6 +41,7 @@
   .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
   .btn.danger:hover{border-color:var(--danger);color:var(--danger);background:var(--danger-soft);}
   .btn.icon{padding:5px 8px;}
+  .btn.zoom{padding:3px 6px;font-size:12px;line-height:1;}
   .btn.on{background:var(--accent);color:#fff;border-color:var(--accent);}
   .row2{margin-top:8px;gap:8px;}
   .hint{color:var(--muted);font-size:11px;}
@@ -95,8 +99,9 @@
   .hday:last-child{border-right:none;}
   .hday .d1{font-weight:700;font-size:14px;}
   .hday .d2{font-size:10px;color:var(--muted);margin-left:3px;}
-  .hday.today{background:var(--today-head);}
-  .hday.today .d1{color:#b45309;}
+  .hday.today{background:var(--today-head);box-shadow:inset 0 -3px 0 var(--hi);}
+  .hday.today .d1{color:var(--hi-deep);}
+  .hday.today .d2{color:var(--hi-deep);opacity:.85;}
   /* 日视图表头：左=当日历史事件，中=星期日期，右=昨天到今天要闻 */
   .hday.hday-full{padding:3px 8px;text-align:left;}
   .hday-full .hzone{flex:1 1 0;min-width:0;font-size:10px;line-height:1.3;color:#475569;}
@@ -148,7 +153,7 @@
   .rowresize:hover,.rowresize.active{background:linear-gradient(0deg,transparent,rgba(37,99,235,.35),transparent);}
   .daycol{position:relative;border-right:1px solid var(--line);}
   .daycol:last-child{border-right:none;}
-  .daycol.today{box-shadow:inset 2px 0 0 #f59e0b;}
+  .daycol.today{box-shadow:inset 3px 0 0 var(--hi);background:var(--hi-tint);}
   .colmarkcol{position:relative;border-right:1px solid var(--line);background:repeating-linear-gradient(45deg,#fff7e6 0,#fff7e6 6px,#fff2d6 6px,#fff2d6 12px);cursor:pointer;}
   .colmarkcol span{position:absolute;top:8px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-size:9px;color:#b45309;}
   .cells{position:absolute;inset:0 0 0 var(--mark-w);}
@@ -159,7 +164,7 @@
   .cell:hover{box-shadow:inset 0 0 0 1px rgba(37,99,235,.45);}
   .cell.selected{box-shadow:inset 0 0 0 2px var(--accent);z-index:5;}
   .cell.sel{box-shadow:inset 0 0 0 2px var(--accent);background:#dbeafe !important;z-index:5;}
-  .cell.match{box-shadow:inset 0 0 0 2px #f59e0b;z-index:4;}
+  .cell.match{box-shadow:inset 0 0 0 2px var(--hi);z-index:4;}
   .cell.empty{color:transparent;}
   /* 精度变粗后同一格内叠加多条计划：按时间比例上下分块显示（半格 / 1/4 格） */
   .cell.has-parts{padding:0;overflow:hidden;}
@@ -175,14 +180,16 @@
   body.reveal .cell.hide{background:rgba(37,99,235,.06) !important;outline:1px dashed var(--accent);outline-offset:-2px;}
   body.reveal .cell.hide::after{opacity:.85;}
   body.multi .cell{cursor:crosshair;user-select:none;}
-  .cell.now{box-shadow:inset 0 0 0 2px var(--danger);}
-  .cell.now.strong{background:var(--danger-soft) !important;box-shadow:inset 0 0 0 2px var(--danger),0 0 0 3px rgba(239,68,68,.18);z-index:6;}
+  .cell.now{box-shadow:inset 0 0 0 2px var(--hi);}
+  /* 当前时刻所在格：醒目红色粗框 + 红色底 + 外发光；叠加格用红色蒙层盖在分块底色上 */
+  .cell.now.strong{background:#ffc4c4 !important;outline:3px solid var(--hi);outline-offset:-3px;box-shadow:0 0 0 3px rgba(239,68,68,.3),0 0 12px rgba(239,68,68,.4);z-index:6;}
+  .cell.now.strong .cpart{background-image:linear-gradient(rgba(239,68,68,.26),rgba(239,68,68,.26));}
 
   .rowmark{position:absolute;left:0;right:0;background:#fff7e6;border-top:1px dashed #f0c987;border-bottom:1px dashed #f0c987;z-index:8;display:flex;align-items:center;justify-content:center;font-size:10px;color:#b45309;cursor:pointer;user-select:none;}
   .rowmark:hover{background:#ffefc4;}
-  .nowline{position:absolute;left:0;right:0;height:2px;background:var(--danger);z-index:20;pointer-events:none;box-shadow:0 1px 3px rgba(239,68,68,.35);}
-  .nowline::before{content:"";position:absolute;left:3px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--danger);}
-  .nowline .t{position:absolute;left:16px;top:-9px;background:var(--danger);color:#fff;font-size:10px;padding:1px 5px;border-radius:9px;font-variant-numeric:tabular-nums;}
+  .nowline{position:absolute;left:0;right:0;height:3px;background:var(--hi);z-index:20;pointer-events:none;box-shadow:0 1px 4px rgba(239,68,68,.5);}
+  .nowline::before{content:"";position:absolute;left:3px;top:-4px;width:11px;height:11px;border-radius:50%;background:var(--hi);}
+  .nowline .t{position:absolute;left:17px;top:-10px;background:var(--hi);color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:9px;font-variant-numeric:tabular-nums;}
 
   /* 格式面板 */
   .format{position:fixed;left:0;top:0;width:258px;z-index:40;background:#fff;border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow);padding:12px;display:none;}
@@ -220,6 +227,11 @@
   .summary-tally .summary-item .tm{color:#334155;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:normal;}
   .summary-tally .summary-item .tx{color:var(--accent);font-weight:700;flex-shrink:0;text-align:right;font-variant-numeric:tabular-nums;}
   .summary-empty{font-size:11px;color:var(--muted);padding:8px 0;text-align:center;}
+  /* 统计：按关键字「家」「校」分成两个栏目 */
+  .summary-col{padding:1px 0 4px;}
+  .summary-col+.summary-col{border-top:1px dashed var(--line);margin-top:7px;padding-top:4px;}
+  .summary-group .sg-meta{float:right;font-size:10px;font-weight:600;color:var(--muted);}
+  .summary-sub{font-size:10px;font-weight:700;color:var(--muted);margin:6px 0 1px;padding-top:4px;border-top:1px dotted var(--line);}
 
   /* 日历下拉 */
   .calpanel{display:none;position:fixed;left:0;top:0;z-index:59;box-sizing:border-box;width:min(480px,calc(100vw - 12px));background:#fff;border:1px solid var(--line-strong);border-radius:11px;box-shadow:var(--shadow);padding:10px;}
@@ -234,7 +246,7 @@
   /* 每周一列的「第N周」按钮：点一下直接进入该周的周视图 */
   .cal-wk{display:flex;align-items:center;justify-content:center;border:1px solid #f0c987;background:#fff7e6;border-radius:6px;color:#b45309;font-size:10px;cursor:pointer;user-select:none;writing-mode:vertical-rl;letter-spacing:1px;padding:1px 0;}
   .cal-wk:hover{background:#ffefc4;}
-  .cal-wk.on{background:#ffe9b0;box-shadow:inset 0 0 0 2px #f59e0b;color:#92400e;}
+  .cal-wk.on{background:var(--today-head);box-shadow:inset 0 0 0 2px var(--hi);color:var(--hi-deep);}
   .cal-cell{position:relative;min-height:58px;border:1px solid var(--line);border-radius:6px;padding:2px 2px 20px;text-align:center;cursor:pointer;overflow:hidden;background:#fff;}
   .cal-cell:hover{box-shadow:inset 0 0 0 2px var(--accent);}
   .cal-cell.blank{border-color:transparent;background:transparent;cursor:default;}
@@ -249,8 +261,8 @@
   .cal-cell.workday{background:#fffdf0;}
   .cal-cell.sat{background:linear-gradient(135deg,#fff7cc 0%,#fff7cc 50%,#e3f6e8 50%,#e3f6e8 100%);}
   .cal-cell.sun,.cal-cell.holiday{background:#e3f6e8;}
-  .cal-cell.today{box-shadow:inset 0 0 0 2px #f59e0b;background:#fff0dd;}
-  .cal-cell.today .cd{color:#c2410c;font-weight:800;}
+  .cal-cell.today{box-shadow:inset 0 0 0 2px var(--hi);background:var(--hi-soft);}
+  .cal-cell.today .cd{color:var(--hi-deep);font-weight:800;}
 
   /* 帮助 */
   .mask{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:50;display:none;align-items:center;justify-content:center;}
@@ -263,22 +275,36 @@
 
   @media (max-width:640px){
     body{font-size:13px;}
-    .topbar{padding:8px 8px;}
+    /* 顶部按钮紧凑化：手机上尽量多露出几个按钮，放不下仍可左右滑动 */
+    .topbar{padding:5px 6px;}
+    .row1,.row2{gap:4px;}
+    .row1{padding-bottom:1px;}
     .hint{display:none;}
-    .btn{padding:5px 8px;font-size:12px;}
+    .btn{padding:3px 6px;font-size:11px;border-radius:6px;}
+    .btn.icon{padding:3px 5px;}
+    .btn.zoom{padding:3px 5px;font-size:12px;line-height:1;}
+    .lbl-full{display:none;}
+    .lbl-short{display:inline;}
+    .clock{gap:3px;padding:3px 6px;font-size:11px;border-radius:6px;}
+    .clock svg{width:11px;height:11px;}
+    .week-label{min-width:96px;font-size:11px;}
+    .searchbox{width:auto;gap:1px;}
+    .row1 .searchbox input[type=text]{width:98px;padding:3px 6px;font-size:11px;}
+    .searchbox .btn.icon{padding:3px 4px;font-size:12px;}
+    .searchbox .scount{min-width:24px;font-size:10px;margin-left:2px;}
     .row2{gap:6px;}
-    .week-label{min-width:116px;font-size:12px;}
-    .searchbox{width:auto;}
-    .row1 .searchbox input[type=text]{width:132px;}
     .row2 .searchbox{width:100%;}
     .row2 .searchbox input[type=text]{flex:1;width:auto;}
     .sresults{width:min(94vw,360px);}
     .sheet-wrap{padding:6px;max-height:calc(100vh - var(--topbar-h) - 6px);}
     .sheet{min-width:0;border-radius:8px;}
-    :root{--rail-w:40px;--rail-w-day:70px;--mark-w:20px;--cell-h:32px;--cell-font:11px;}
+    /* 手机：备注列去掉左侧时间并变窄；每列时间轴收窄，把宽度让给科目块（尽量放两个字） */
+    :root{--rail-w:26px;--rail-w-day:46px;--mark-w:10px;--cell-h:32px;--cell-font:11px;}
     .head{grid-template-columns:var(--rail-w) repeat(7,minmax(0,1fr));}
     .cols{grid-template-columns:var(--rail-w) repeat(7,minmax(0,1fr));}
+    .hcorner{font-size:9px;}
     .hday{padding:5px 1px;}
+    .hday:last-child .colresize{right:0;width:7px;} /* 防止最后一列拖拽手柄撑出横向滚动 */
     .hday .d1{font-size:11px;}
     .hday .d2{display:block;margin:0;font-size:9px;}
     /* 手机日视图表头：事件/要闻各一行滚动，中间日期压成一行 */
@@ -289,16 +315,22 @@
     .hday-full .hmid{padding:0 4px;line-height:12px;}
     .hday-full .hmid .d1{font-size:11px;}
     .hday-full .hmid .d2{font-size:8px;}
-    /* 日视图备注列：手机约 2-4 个字宽，与正文同字号 */
-    .view-day .railnote{left:25px;font-size:11px;line-height:1.3;}
+    /* 备注列：手机端去掉左侧时间数字，备注从最左开始写，字号与格子一致 */
+    .rowpick{display:none;}
+    .railnote,.view-day .railnote{left:2px;right:0;padding:1px 0;font-size:11px;line-height:1.25;}
+    .railslot.hidden{font-size:7px;overflow:hidden;white-space:nowrap;}
     .cal-wk{font-size:9px;letter-spacing:0;}
     .colmark span,.colmarkcol span{font-size:8px;}
-    .cell{padding:2px 2px;line-height:1.25;}
-    .mark.hour{font-size:10px;}
+    /* 时间轴贴近科目块：标记居中、字号小，格子左右贴边 */
+    .marks{width:var(--mark-w);border-right:none;}
+    .mark{left:0;width:100%;text-align:center;}
+    .mark.hour{font-size:9px;}
     .mark.half{font-size:8px;}
+    .cell{left:0;right:0;padding:2px 2px;line-height:1.2;border-radius:2px;}
+    .cell.has-parts .cpart{padding:1px 2px;}
     .rowpick.hour{font-size:10px;}
     .rowpick.half{font-size:8px;}
-    .nowline .t{left:14px;font-size:9px;padding:0 3px;}
+    .nowline .t{left:13px;font-size:9px;padding:0 4px;}
     .railslot{font-size:7px;}
     .rowmark{font-size:9px;}
     .calpanel{width:calc(100vw - 12px);padding:8px;}
@@ -324,8 +356,9 @@
 <div class="topbar" id="topbar">
   <div class="row1" id="menuRow">
     <div class="clock" id="clock" title="点击回到今天并打开日历"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span id="clockText">现在 --:--</span></div>
-    <button class="btn" id="btnSummary" title="展开/折叠本周计划汇总">本周汇总</button>
+    <button class="btn" id="btnSummary" title="展开/折叠本周统计">统计</button>
     <button class="btn" id="btnView" title="周/日视图切换：显示当前视图，点击切换">周视图</button>
+    <button class="btn icon zoom" id="btnZoom" title="放大/缩小：切换单元格精度" aria-label="放大/缩小：切换单元格精度">🔍</button>
     <select id="dayPick" class="btn" title="选择星期" style="display:none;"></select>
     <div class="searchbox">
       <input type="text" id="searchInput" placeholder="搜索计划（所有周）" autocomplete="off">
@@ -335,11 +368,11 @@
       <div class="sresults" id="searchResults"></div>
     </div>
     <div class="spacer"></div>
-    <button class="btn" id="btnMulti">批量选择</button>
-    <button class="btn" id="btnReveal">显示隐藏格</button>
+    <button class="btn" id="btnMulti"><span class="lbl-full">批量选择</span><span class="lbl-short">批量</span></button>
+    <button class="btn" id="btnReveal"><span class="lbl-full">显示隐藏格</span><span class="lbl-short">隐藏格</span></button>
     <button class="btn" id="btnSettings">设置</button>
-    <button class="btn" id="btnResetSize" title="恢复默认行高列宽">恢复默认尺寸</button>
-    <button class="btn" id="btnShowAll">显示所有</button>
+    <button class="btn" id="btnResetSize" title="恢复默认行高列宽"><span class="lbl-full">恢复默认尺寸</span><span class="lbl-short">默认尺寸</span></button>
+    <button class="btn" id="btnShowAll"><span class="lbl-full">显示所有</span><span class="lbl-short">全部显示</span></button>
     <button class="btn" id="btnExport">导出</button>
     <button class="btn" id="btnImport">导入</button>
     <button class="btn" id="btnPrint">打印</button>
@@ -389,7 +422,7 @@
 </div>
 
 <div class="summary" id="summary">
-  <div class="summary-head" id="summaryHead"><b>📋 本周计划汇总</b><span class="badge" id="summaryBadge">0 项</span><button class="fmini" id="summaryToggle" title="关闭">×</button></div>
+  <div class="summary-head" id="summaryHead"><b>📋 统计</b><span class="badge" id="summaryBadge">0 项</span><button class="fmini" id="summaryToggle" title="关闭">×</button></div>
   <div class="summary-body" id="summaryBody"></div>
 </div>
 
@@ -451,16 +484,17 @@
       <li><b>隐藏的两种</b>：① 整行/整列隐藏：选中后“隐藏所选”——格子完全移除（像 Excel），留橙色标记，点标记恢复。② 单格隐藏：格式面板“隐藏此格内容”——只藏内容留格子，“显示隐藏格”可见虚线框点回。</li>
       <li><b>批量多选</b>：批量模式下点击格子切换、按住拖动连续选；批量条可批量改字色/底色/边框、隐藏、删除内容，可跨周操作。</li>
       <li><b>搜索自动多选</b>：输入搜索词后自动选中全部结果（跨周），直接到批量条统一改色/删除/隐藏；结果列表勾选框可增减。点结果可跳转到该格。</li>
-      <li><b>备注列</b>：最左侧每格可填写文字，字号/字体与计划格完全一致；左侧时间数字点选整行，底边拖行高。</li>
+      <li><b>备注列</b>：最左侧每格可填写文字，字号/字体与计划格完全一致；左侧时间数字点选整行（手机端隐藏时间数字、备注列变窄），底边拖行高。</li>
       <li><b>行列尺寸</b>：拖表头列右边缘改列宽、拖备注格底边改行高；“恢复默认尺寸”一键还原（不删内容）。</li>
       <li><b>设置</b>：开始/结束时间可选到 24:00；单元格精度可切 5/10/15/30 分钟或 1 小时；“恢复默认值”只还原设置，不删除计划。</li>
       <li><b>跨行时长</b>：跨行下拉的时长标注随单元格精度自动变化（如 30 分钟精度下 5 格 = 2.5 小时），选“自定义…”可填任意格数。</li>
       <li><b>周/日视图</b>：按钮显示当前视图（周视图 / 日视图），点击切换；日视图时用旁边下拉选星期。点左上角“现在时间”可一键回到今天（日视图回当日、周视图回本周），并同时打开日历。</li>
-      <li><b>日历</b>：点左上角时间按钮弹出当月日历（手机端接近全屏）。橘色=今天，淡黄=周一至周五，半黄半绿=周六，浅绿=周日与法定节假日。每格第一行是节日 / 节气 / 纪念日，第二行是“历史上的今天”关键词，点文字在新标签页打开；点日期跳到当日视图，‹ › 翻月，“今天”一键回到今天。最左一列“第一周…第六周”按钮：点一下直接进入该周的周视图。</li>
+      <li><b>日历</b>：点左上角时间按钮弹出当月日历（手机端接近全屏）。红色=今天，淡黄=周一至周五，半黄半绿=周六，浅绿=周日与法定节假日。每格第一行是节日 / 节气 / 纪念日，第二行是“历史上的今天”关键词，点文字在新标签页打开；点日期跳到当日视图，‹ › 翻月，“今天”一键回到今天。最左一列“第一周…第六周”按钮：点一下直接进入该周的周视图。</li>
       <li><b>日视图表头</b>：整块只有一行高——星期和日期并排居中，左边是当天历史事件、右边是昨天到今天的学生相关要闻（优先科技/教育/文化/时政，已过滤娱乐与游戏），各用“；”连成一行；太长时整行滚动并截断。历史事件整条链到百度“历史上的今天”；要闻每条各自链接到百度新闻里该条的搜索结果，新标签页打开。“要闻”联网时从多个镜像抓取当天新闻（只接受日期完全匹配的稿件），缓存 30 分钟；当天每 10 分钟检查一次、切回页面时立即检查，过期就自动重抓，离线则看上次结果。明天及以后打开对应日期会自动抓取当天新闻。日视图的备注列约 2–4 个字宽，不占太多屏幕。</li>
-      <li><b>精度切换</b>：设置里改单元格精度（5/10/15/30 分钟或 1 小时）时，已有计划按实际起止时间重新落格，时长不变；若多条计划挤进同一格，会在格内上下叠加（半格 / 1/4 格），格子太矮时自动改成一行的“语文 / 数学”，点其中一段可单独编辑。每段都记住真实起止时间，切回细精度会自动拆回原来的格子，备注同样拆回原行。</li>
-      <li><b>汇总</b>：只有点顶部“本周汇总”才在按钮下方弹出，再点或点关闭收起；先按内容累计时长（如“语文 8.5 小时”），再按星期列出明细。累计按“全字段”精确归类：“语文”和“语文考试”各自独立，互不合并。</li>
-      <li><b>手机/离线</b>：7 列自适应铺满、表头滚动时吸顶固定、顶部按钮可左右滑动；数据本地保存打开即读，页面由缓存秒开。首次联网打开后即离线可用；GitHub 打不开时直接从本地缓存启动，更新版本时若正断网也不会清除旧缓存。</li>
+      <li><b>精度切换</b>：设置里或点“周视图”旁的 🔍 小按钮（按 5→10→15→30→60→5 分钟循环）改单元格精度时，已有计划按实际起止时间重新落格，时长不变；若多条计划挤进同一格，会在格内上下叠加（半格 / 1/4 格），格子太矮时自动改成一行的“语文 / 数学”，点其中一段可单独编辑。每段都记住真实起止时间，切回细精度会自动拆回原来的格子，备注同样拆回原行。</li>
+      <li><b>统计</b>：点顶部“统计”在按钮下方弹出，再点或点关闭收起。条目里带“家”的归入「🏠 家」栏目、带“校”的归入「🏫 校」栏目（两者都没有的归「其他」）；每个栏目内先按内容累计时长，再按星期列出明细。累计按“全字段”精确归类：“语文(校)”和“语文考试(校)”各自独立，互不合并。</li>
+      <li><b>高亮</b>：今天表头/今天列/当前时刻所在格/现在时间线统一用醒目的红色；当前时刻所在格为红色粗框+红底，叠加格也会盖上红色蒙层。</li>
+      <li><b>手机/离线</b>：顶部按钮更紧凑（部分按钮改用短标签），放不下仍可左右滑动；手机端备注列隐藏左侧时间数字并变窄，每列时间轴也收窄，把宽度尽量留给科目格（一行可放两个字）。7 列自适应铺满、表头滚动时吸顶固定；数据本地保存打开即读，页面由缓存秒开。首次联网打开后即离线可用；GitHub 打不开时直接从本地缓存启动，更新版本时若正断网也不会清除旧缓存。</li>
     </ul>
     <div class="foot"><button class="btn primary" id="helpClose">知道了</button></div>
   </div>
@@ -1042,13 +1076,27 @@ function resetSizes(){
  state.colWidths={};state.rowHeights={};save();render();updateSummary();
 }
 
-/* ---------- 本周汇总 ---------- */
+/* ---------- 统计（按条目里的关键字「家」「校」分栏目） ---------- */
+/* 归类规则：含“校”归校（含“家校”也归校）；否则含“家”归家；都不含归其他 */
+function statGroupOf(t){
+ var x=String(t==null?"":t);
+ var hasX=x.indexOf("校")>=0,hasJ=x.indexOf("家")>=0;
+ if(hasX)return "school";
+ if(hasJ)return "home";
+ return "other";
+}
 function updateSummary(){
  var body=document.getElementById("summaryBody"),badge=document.getElementById("summaryBadge");
  if(!body)return;
- var list=[],n=0,tally={};
+ var groups={home:{tally:{},days:{},n:0,hours:0},school:{tally:{},days:{},n:0,hours:0},other:{tally:{},days:{},n:0,hours:0}},n=0;
+ function addItem(d,text,tm,hours){
+   var g=groups[statGroupOf(text)];
+   var name=itemName(text)||"未命名";
+   g.tally[name]=(g.tally[name]||0)+hours;
+   g.hours+=hours;g.n++;n++;
+   (g.days[d]=g.days[d]||[]).push({tm:tm,txt:text});
+ }
  for(var d=0;d<7;d++){
-   var items=[];
    for(var s=0;s<rows();s++){
      if((week().hiddenRows||{})[s])continue;
      var c=cellAt(state.activeWeek,d,s);
@@ -1066,33 +1114,30 @@ function updateSummary(){
          if(!p.text||!p.text.trim())return;
          var a=(p.a!=null?p.a:baseMin+(p.f0||0)*spanMin),b=(p.b!=null?p.b:baseMin+(p.f1==null?1:p.f1)*spanMin);
          if(b<a){var tmp=a;a=b;b=tmp;}
-         var name=itemName(p.text)||"未命名";
-         tally[name]=(tally[name]||0)+Math.max(0,b-a)/60;
-         items.push({s:s,txt:p.text,tm:fmtMin(a)+"–"+fmtMin(b)});n++;
+         addItem(d,p.text,fmtMin(a)+"–"+fmtMin(b),Math.max(0,b-a)/60);
        });
        continue;
      }
-     /* 内容累计：按「全字段」精确归纳（“语文”与“语文考试”各自独立，不做包含合并） */
-     var name=itemName(c.text)||"未命名";
-     tally[name]=(tally[name]||0)+spanMin/60;
-     var endT=slotTime(s+sp);
-     items.push({s:s,txt:c.text,tm:slotTime(s)+"–"+endT});n++;
+     /* 内容累计：按「全字段」精确归纳（“语文(校)”与“语文考试(校)”各自独立，不做包含合并） */
+     addItem(d,c.text,slotTime(s)+"–"+slotTime(s+sp),spanMin/60);
    }
-   if(items.length)list.push({d:d,items:items});
  }
  badge.textContent=n+" 项";
  if(!n){body.innerHTML='<div class="summary-empty">本周暂无计划</div>';return;}
- var html="",names=Object.keys(tally);
- if(names.length){
-   html+='<div class="summary-group">内容累计</div><div class="summary-tally">';
-   names.sort(function(a,b){return tally[b]-tally[a]||(a<b?-1:1);}).forEach(function(name){
-     html+='<div class="summary-item"><span class="tm">'+escapeHtml(name)+'</span><span class="tx">'+fmtHours(tally[name])+'</span></div>';
+ var html="",cols=[["home","🏠 家"],["school","🏫 校"],["other","📌 其他"]];
+ cols.forEach(function(col){
+   var g=groups[col[0]];if(!g.n)return;
+   html+='<div class="summary-col '+col[0]+'"><div class="summary-group">'+col[1]+'<span class="sg-meta">'+g.n+' 项 · '+fmtHours(g.hours)+'</span></div><div class="summary-tally">';
+   Object.keys(g.tally).sort(function(a,b){return g.tally[b]-g.tally[a]||(a<b?-1:1);}).forEach(function(name){
+     html+='<div class="summary-item"><span class="tm">'+escapeHtml(name)+'</span><span class="tx">'+fmtHours(g.tally[name])+'</span></div>';
    });
    html+='</div>';
- }
- list.forEach(function(g){
-   html+='<div class="summary-group">'+DAYS[g.d]+'</div>';
-   g.items.forEach(function(it){html+='<div class="summary-item"><span class="tm">'+it.tm+'</span><span class="tx">'+escapeHtml(it.txt.replace(/\n/g," "))+'</span></div>';});
+   for(var d0=0;d0<7;d0++){
+     var items=g.days[d0];if(!items||!items.length)continue;
+     html+='<div class="summary-sub">'+DAYS[d0]+'</div>';
+     items.forEach(function(it){html+='<div class="summary-item"><span class="tm">'+it.tm+'</span><span class="tx">'+escapeHtml(it.txt.replace(/\n/g," "))+'</span></div>';});
+   }
+   html+='</div>';
  });
  body.innerHTML=html;
 }
@@ -1528,12 +1573,21 @@ function syncSpanOptions(){
  syncSpanHint();
 }
 /* 周/日视图控件 */
+var PREC_STEPS=[5,10,15,30,60];
+function syncZoomBtn(){
+ var b=document.getElementById("btnZoom");if(!b)return;
+ var i=PREC_STEPS.indexOf(+state.settings.slotMin);if(i<0)i=3;
+ var cur=PREC_STEPS[i],nxt=PREC_STEPS[(i+1)%PREC_STEPS.length];
+ var msg="放大/缩小：当前精度 "+durLabel(cur)+"，点击切到 "+durLabel(nxt);
+ b.title=msg;b.setAttribute("aria-label",msg);
+}
 function syncViewUI(){
  var day=state.settings.viewMode==="day",btn=document.getElementById("btnView"),pick=document.getElementById("dayPick");
  document.body.classList.toggle("view-day",day); /* 日视图备注列单独加宽 */
  /* 按钮显示「当前视图」（用户要求：切到日视图就显示日视图，切到周视图就显示周视图） */
  if(btn){btn.textContent=day?"日视图":"周视图";btn.title=day?"当前：日视图（点击切回周视图）":"当前：周视图（点击切到日视图）";btn.classList.toggle("on",day);}
  if(pick){pick.style.display=day?"":"none";pick.value=String(state.settings.dayIndex);}
+ syncZoomBtn();
 }
 document.getElementById("spanCustom").addEventListener("input",syncSpanHint);
 document.getElementById("spanCustom").addEventListener("change",function(){
@@ -2135,6 +2189,12 @@ function onSettingChange(){
  save();render();
 }
 ["setStart","setEnd","setSlot","setCellH","setFont","setFillBg","setFontColor","setFrameColor","setMarks","setTodayHi"].forEach(function(id){document.getElementById(id).addEventListener("change",onSettingChange);});
+/* 周视图旁的小放大镜：点一下按 5→10→15→30→60→5 分钟循环切换精度 */
+document.getElementById("btnZoom").onclick=function(){
+ var cur=+state.settings.slotMin,i=PREC_STEPS.indexOf(cur),next=PREC_STEPS[(i+1)%PREC_STEPS.length];
+ document.getElementById("setSlot").value=String(next);
+ onSettingChange();
+};
 document.getElementById("setCellH").addEventListener("input",function(){document.getElementById("cellHVal").textContent=this.value;});
 document.getElementById("btnShowAll").onclick=function(){
  var w=week();w.hiddenRows={};w.hiddenCols={};
