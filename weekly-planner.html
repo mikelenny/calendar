@@ -751,22 +751,45 @@ function fromOK(wk){return wk;}
 function removeRule(wk,d,s){
  state.rules=state.rules.filter(function(r){return !(r.d===d&&r.s===s&&r.from===wk);});
 }
-/* 名称修改向后续生效周传播：
-   时间格仍按重复规则每周出现，但改过的科目名称从修改周起一直沿用，
-   不再在下一周被旧规则的旧名称覆盖回来；修改周之前的周不受影响。
-   已有的后续周若已单独改成别的名称，则保留它的独立名称。 */
-function propagateNameForward(wk,d,s,oldText,newText,partIdx){
- if(oldText===newText)return;
+/* 文字/颜色/格式修改向后续生效周传播：
+   时间格仍按重复规则每周出现，但改过的属性（名称、字色、底色、边框、字体等）
+   从修改周起一直沿用，不再在下一周被旧规则的旧值覆盖回来；
+   修改周之前的周不受影响，已有的后续周若已单独改过同属性，则保留它的独立值。 */
+var PROPAGATE_KEYS=["text","font","size","color","bg","frame","bold","italic","span","hidden"];
+var PART_PROP_KEYS=["color","bg","frame","bold","italic","font","size"];
+function kv(k,v){var o={};o[k]=v;return o;}
+function unsetVal(v){return v===undefined||v===null||v==="";}
+function samePropVal(a,b){return a===b||(unsetVal(a)&&unsetVal(b));}
+function pickProps(c,keys){
+ var out={};keys.forEach(function(k){out[k]=c?c[k]:undefined;});return out;
+}
+function setCellProps(c,props,partIdx){
+ if(!c||typeof c!=="object")return;
+ var t=(partIdx!=null&&c.parts&&c.parts[partIdx])?c.parts[partIdx]:c;
+ Object.keys(props).forEach(function(k){t[k]=props[k];});
+ /* 颜色/字体等格式改动同步到叠加分块，避免分块自带底色盖住新颜色 */
+ if(partIdx==null&&c.parts&&c.parts.length){
+   var pks=Object.keys(props).filter(function(k){return PART_PROP_KEYS.indexOf(k)>=0;});
+   if(pks.length)c.parts.forEach(function(p){pks.forEach(function(k){p[k]=props[k];});});
+ }
+}
+function syncObjProps(c,keys,oldDelta,delta,partIdx){
+ if(!c||typeof c!=="object")return;
+ var t=(partIdx!=null&&c.parts&&c.parts[partIdx])?c.parts[partIdx]:c,d2={};
+ keys.forEach(function(k){if(samePropVal(t[k],oldDelta[k]))d2[k]=delta[k];});
+ if(Object.keys(d2).length)setCellProps(c,d2,partIdx);
+}
+function propagateCellForward(wk,d,s,oldProps,newProps,partIdx){
+ var keys=Object.keys(newProps||{}).filter(function(k){return !samePropVal(oldProps[k],newProps[k]);});
+ if(!keys.length)return;
  var r=ruleFor(d,s,wk);
  if(!r)return;
+ var delta={},oldDelta={};
+ keys.forEach(function(k){delta[k]=newProps[k];oldDelta[k]=oldProps[k];});
  var base=JSON.parse(JSON.stringify(r.data));
- function setName(obj){
-   if(partIdx!=null&&obj.parts&&obj.parts[partIdx])obj.parts[partIdx].text=newText;
-   else obj.text=newText;
- }
- setName(base);
+ setCellProps(base,delta,partIdx);
  if(weekCmp(r.from,wk)<0){
-   /* 从修改周切开规则：旧规则到前一周为止，新规则从修改周起用新名称 */
+   /* 从修改周切开规则：旧规则到前一周为止，新规则从修改周起用新属性 */
    var prev=keyOf(addDays(parseKey(wk),-7)),oldUntil=r.until;
    r.until=prev;
    r={d:d,s:s,from:wk,until:oldUntil,data:base};
@@ -774,14 +797,18 @@ function propagateNameForward(wk,d,s,oldText,newText,partIdx){
  }else{
    r.data=base;
  }
- /* 同步已经存在的后续周：只改名称仍是旧名的本地格/例外 */
+ /* 后续周可能已被之前的修改切成多个规则段：按属性逐个同步仍为旧值的段 */
+ var laterRules=state.rules.filter(function(r2){
+   return r2!==r&&r2.d===d&&r2.s===s&&weekCmp(r2.from,wk)>0;
+ });
+ laterRules.forEach(function(r2){syncObjProps(r2.data,keys,oldDelta,delta,partIdx);});
+ /* 同步已经存在的后续周：只改属性仍是旧值的本地格/例外 */
  Object.keys(state.weeks).forEach(function(w){
-   if(weekCmp(w,wk)<=0||!ruleAt(r,w)||ruleFor(d,s,w)!==r)return;
-   [state.weeks[w].cells&&state.weeks[w].cells[ck(d,s)],state.overrides[ovKey(w,d,s)]].forEach(function(c){
-     if(!c||typeof c!=="object")return;
-     var cur=(partIdx!=null&&c.parts&&c.parts[partIdx])?c.parts[partIdx].text:c.text;
-     if(cur===oldText)setName(c);
-   });
+   if(weekCmp(w,wk)<=0)return;
+   var rr=ruleFor(d,s,w);
+   if(rr!==r&&laterRules.indexOf(rr)<0)return;
+   syncObjProps(state.weeks[w].cells&&state.weeks[w].cells[ck(d,s)],keys,oldDelta,delta,partIdx);
+   syncObjProps(state.overrides[ovKey(w,d,s)],keys,oldDelta,delta,partIdx);
  });
 }
 /* 当前格正在生效的规则 */
@@ -1331,7 +1358,13 @@ document.getElementById("btnFmt").onclick=function(){
  fmtPinned=true;
  selectCell(selected.d,selected.s,document.querySelector('.cell[data-day="'+selected.d+'"][data-slot="'+selected.s+'"]'));
 };
-function applyToSelected(fn){if(!selected)return;var c=ensureCell(selected.d,selected.s);fn(c);save();render();if(selected)selectCellKeep();}
+function applyToSelected(fn){
+ if(!selected)return;
+ var c=ensureCell(selected.d,selected.s),before=pickProps(c,PROPAGATE_KEYS);
+ fn(c);
+ propagateCellForward(state.activeWeek,selected.d,selected.s,before,pickProps(c,PROPAGATE_KEYS));
+ save();render();if(selected)selectCellKeep();
+}
 function selectCellKeep(){var el=document.querySelector('.cell[data-day="'+selected.d+'"][data-slot="'+selected.s+'"]');selectCell(selected.d,selected.s,el);}
 
 /* ---------- 选择（跨周） ---------- */
@@ -1384,7 +1417,7 @@ colsEl.addEventListener("input",function(e){
  var pi=part?+part.dataset.part:null;
  var newText=part?part.innerText:el.innerText;
  var oldText=(editNameSnap&&editNameSnap.key===el.dataset.key&&editNameSnap.partIdx===pi)?editNameSnap.old:(pi!=null&&c.parts&&c.parts[pi]?c.parts[pi].text:c.text);
- propagateNameForward(state.activeWeek,d,sl,oldText,newText,pi);
+ propagateCellForward(state.activeWeek,d,sl,kv("text",oldText),kv("text",newText),pi);
  if(editNameSnap&&editNameSnap.key===el.dataset.key)editNameSnap.old=newText;
  if(part&&c.parts&&c.parts[pi]){
    c.parts[pi].text=newText;
@@ -1443,7 +1476,14 @@ document.getElementById("btDelete").onclick=function(){
  batchEach(function(wk,d,s){clearAt(wk,d,s);});
 };
 function batchColor(prop,val){
- allSelItems().forEach(function(it){var c=writable(it.wk,it.d,it.s);c[prop]=val;if(prop==="bg"&&c.hidden)c.hidden=false;});
+ allSelItems().forEach(function(it){
+   var c=writable(it.wk,it.d,it.s),old=c[prop];
+   var oldProps=kv(prop,old),newProps=kv(prop,val);
+   c[prop]=val;
+   if(prop==="bg"&&c.hidden){c.hidden=false;oldProps.hidden=true;newProps.hidden=false;}
+   setCellProps(c,newProps);
+   propagateCellForward(it.wk,it.d,it.s,oldProps,newProps);
+ });
  updateSelVisual();save();render();
 }
 document.getElementById("btColor").oninput=function(e){batchColor("color",e.target.value);};
@@ -1713,13 +1753,17 @@ document.getElementById("fmtItalic").onclick=function(){applyToSelected(function
 document.getElementById("fmtHide").onclick=function(){applyToSelected(function(c){c.hidden=!c.hidden;});};
 document.getElementById("fmtDelete").onclick=function(){
  if(!selected)return;
- var c0=cellAt(state.activeWeek,selected.d,selected.s),oldT=c0?c0.text:"";
  applyToSelected(function(c){c.text="";c.hidden=false;});
- propagateNameForward(state.activeWeek,selected.d,selected.s,oldT,"");
  save();
 };
 function applyLive(prop,val){
- if(!selected)return;var c=ensureCell(selected.d,selected.s);c[prop]=val;save();
+ if(!selected)return;
+ var c=ensureCell(selected.d,selected.s),old=c[prop];
+ var oldProps=kv(prop,old),newProps=kv(prop,val);
+ c[prop]=val;
+ setCellProps(c,newProps);
+ propagateCellForward(state.activeWeek,selected.d,selected.s,oldProps,newProps);
+ save();
  var el=document.querySelector('.cell[data-day="'+selected.d+'"][data-slot="'+selected.s+'"]');if(!el)return;
  if(prop==="color")el.style.color=val;
  if(prop==="bg"){el.style.backgroundColor=val;el.classList.remove("hide");}
@@ -2403,7 +2447,7 @@ Array.prototype.forEach.call(document.querySelectorAll("#settings .set-actions .
 });
 
 /* 暴露只读测试钩子 */
-window.__wp={get state(){return state;},setRule:setRule,cellAt:cellAt,hasPlan:hasPlan,allSelItems:allSelItems,batchRepeat:batchRepeat,render:render,goResult:goResult,updateSummary:updateSummary,resetSizes:resetSizes,rescalePrecision:rescalePrecision,jumpToDate:jumpToDate,renderCalendar:renderCalendar,get newsCache(){return newsCache;},get newsTimes(){return newsTimes;},setNewsSources:function(a){NEWS_SOURCES=a;},setNewsFailUntil:function(v){newsFailUntil=v;},ensureNews:ensureNews,fillNewsZone:fillNewsZone,refreshTodayNews:refreshTodayNews,pickNews:pickNews,NEWS_TTL:NEWS_TTL};
+window.__wp={get state(){return state;},get sel(){return sel;},setRule:setRule,cellAt:cellAt,hasPlan:hasPlan,allSelItems:allSelItems,selectCell:selectCell,batchColor:batchColor,batchRepeat:batchRepeat,render:render,goResult:goResult,updateSummary:updateSummary,resetSizes:resetSizes,rescalePrecision:rescalePrecision,jumpToDate:jumpToDate,renderCalendar:renderCalendar,get newsCache(){return newsCache;},get newsTimes(){return newsTimes;},setNewsSources:function(a){NEWS_SOURCES=a;},setNewsFailUntil:function(v){newsFailUntil=v;},ensureNews:ensureNews,fillNewsZone:fillNewsZone,refreshTodayNews:refreshTodayNews,pickNews:pickNews,NEWS_TTL:NEWS_TTL};
 
 /* 启动：同步读取、立即渲染 */
 initSelects();syncSettings();render();
