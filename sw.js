@@ -6,7 +6,7 @@
  * 关键：升级版本时若网络不通，新缓存从旧缓存迁移；只有确认新缓存有入口
  * 才删除旧缓存，避免「新缓存空 + 旧缓存被删」导致彻底打不开。
  */
-var CACHE = "weekly-planner-v29";
+var CACHE = "weekly-planner-v30";
 var CORE = ["./", "./index.html", "./weekly-planner.html", "./manifest.webmanifest", "./icon.svg"];
 var TIMEOUT = 3000;
 var NAV_TIMEOUT = 3500;

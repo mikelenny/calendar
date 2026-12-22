@@ -40,6 +40,7 @@
   .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
   .btn.danger:hover{border-color:var(--danger);color:var(--danger);background:var(--danger-soft);}
   .btn.icon{padding:5px 8px;}
+  .btn.fmtfloat{display:none;}
   .btn.zoom{padding:2px 5px;font-size:12px;line-height:1;}
   .btn:disabled{opacity:.35;cursor:default;}
   .btn:disabled:hover{border-color:var(--line);color:inherit;background:#fff;}
@@ -339,7 +340,11 @@
     .calpanel{width:calc(100vw - 12px);padding:8px;}
     .cal-cell{min-height:56px;}
     .cal-cell .cinfo{font-size:8px;}
-    .format{width:min(258px,calc(100vw - 20px));}
+    /* 手机：格子格式改为底部抽屉，且不随点格子自动弹出，避免遮住正在改的名字 */
+    .format{width:100%;left:0;top:auto;bottom:0;max-height:62vh;overflow:auto;border-radius:12px 12px 0 0;border-left:none;border-right:none;border-bottom:none;z-index:70;}
+    .format h3{position:sticky;top:0;background:#fff;padding-bottom:6px;z-index:2;}
+    .btn.fmtfloat{display:none;position:fixed;right:10px;bottom:12px;z-index:50;padding:7px 12px;border-radius:20px;background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 4px 14px rgba(37,99,235,.35);font-size:12px;}
+    body.fmt-float-on .btn.fmtfloat{display:inline-block;}
     .batchbar,.settings{gap:5px;}
     .settings{padding:7px 8px;}
     .settings .btn{padding:3px 6px;font-size:12px;}
@@ -451,6 +456,8 @@
   <div class="cal-grid" id="calGrid"></div>
 </div>
 
+<button class="btn fmtfloat" id="btnFmt" title="格子格式" aria-label="格子格式">⚙ 格式</button>
+
 <div class="format" id="format">
   <h3 id="fmtHandle"><span class="ftitle">格子格式</span><span class="fmt-pos" id="fmtPos"></span><button class="fmini" id="fmtFollow" title="重新跟随">↺</button><button class="fmini" id="fmtClose" title="关闭">×</button></h3>
   <div class="rep-note" id="repNote"></div>
@@ -493,6 +500,7 @@
     <ul>
       <li><b>时间标记</b>：已压进最左侧备注列顶部，整点显示数字（8、9…），其余显示分钟数（30、15…），点它可选整行。</li>
       <li><b>填写计划</b>：点格子直接输入；有内容的格子自动用边框框出时间段，底色默认淡黄，空格白色，字色/边框默认黑。</li>
+      <li><b>重复与改名</b>：重复规则按时间每周生效；但改过的科目名称会从修改那一周起一直沿用，不会在下一周又恢复成旧名称，修改周之前的周不受影响；若某后续周已单独改成别的名称，则保留它的独立名称。手机端点格子直接改名字，不会弹出格式面板挡住输入；需要设置字体/颜色/重复范围时，点右下角「⚙ 格式」打开底部面板。</li>
       <li><b>持续/重复</b>：选中格子，在格式面板「持续」里选“持续到某周”或“永久（每周重复）”。永久=从本周起每周自动出现；持续到某周=到指定周为止。重复计划靠外框和底色区分，不再显示左侧橙条；空白格不会生成重复规则。批量模式下选中整行/整列或搜索结果后，点“每周重复”或“重复到…”也能批量设置（自动跳过空白格）。</li>
       <li><b>Excel 式选行/选列</b>：直接点备注列左侧的时间数字选中整行、点“周一”等表头选中整列（自动进入批量模式，高亮显示）；再次点击取消。双击表头可重命名本周。</li>
       <li><b>隐藏的两种</b>：① 整行/整列隐藏：选中后“隐藏所选”——格子完全移除（像 Excel），留橙色标记，点标记恢复。② 单格隐藏：格式面板“隐藏此格内容”——只藏内容留格子，“显示隐藏格”可见虚线框点回。</li>
@@ -507,7 +515,7 @@
       <li><b>日视图表头</b>：整块只有一行高——星期和日期并排居中，左边是当天历史事件、右边是昨天到今天的学生相关要闻（优先科技/教育/文化/时政，已过滤娱乐与游戏），各用“；”连成一行；太长时整行滚动并截断。历史事件整条链到百度“历史上的今天”；要闻每条各自链接到百度新闻里该条的搜索结果，新标签页打开。“要闻”联网时从多个镜像抓取当天新闻（只接受日期完全匹配的稿件），缓存 30 分钟；当天每 10 分钟检查一次、切回页面时立即检查，过期就自动重抓，离线则看上次结果。明天及以后打开对应日期会自动抓取当天新闻。日视图的备注列约 2–4 个字宽，不占太多屏幕。</li>
       <li><b>精度切换</b>：设置里或点“周视图”旁的 ➖（缩小，精度更粗）/ ➕（放大，精度更细）改单元格精度（5/10/15/30/60 分钟）时，已有计划按实际起止时间重新落格，时长不变；若多条计划挤进同一格，会在格内上下叠加（半格 / 1/4 格），格子太矮时自动改成一行的“语文 / 数学”，点其中一段可单独编辑。每段都记住真实起止时间，切回细精度会自动拆回原来的格子，备注同样拆回原行。</li>
       <li><b>统计</b>：点顶部“统计”在按钮下方弹出，再点或点关闭收起。只有时间统计按条目里的关键字分类，顺序固定为「家：」「校：」「地铁：」「其他：」：带“地铁”的归入地铁，带“校”的归入校（含“家校”也归校），带“家”的归入家，都不含的归其他；每栏先给总项数与总时长，再按内容累计时长（按“全字段”精确归类，“语文(校)”与“语文考试(校)”各自独立）。时间段安排不分类，统一按星期（周一～周日）合在一起列出。</li>
-      <li><b>高亮</b>：今天表头/今天列/当前时刻所在格/现在时间线统一用醒目的红色；当前时刻所在格为红色粗框+红底，叠加格也会盖上红色蒙层。</li>
+      <li><b>高亮</b>：今天表头为淡黄底棕字、今天列左侧橙色竖线；当前时刻所在格和现在时间线为醒目的红色（红色粗框+红底），叠加格也会盖上红色蒙层。</li>
       <li><b>手机/离线</b>：顶部只保留常用按钮（统计、周视图、➖/➕、搜索、设置），其余操作都收进“设置”面板；手机端按钮和间距更紧凑、字号保持正常，放不下仍可左右滑动；手机端表格铺满屏幕、按整格全框显示（不留卡片缝隙），备注列更窄、时间轴留出两位数小时的位置，把宽度尽量留给科目格；科目字号固定不随精度变化。7 列自适应铺满、表头滚动时吸顶固定；数据本地保存打开即读。首次联网打开后即离线可用；联网打开时优先向服务器取最新页面，断网或 GitHub 打不开时自动用本地缓存启动，新版本上线后自动更新并刷新，不需要手动清缓存。</li>
     </ul>
     <div class="foot"><button class="btn primary" id="helpClose">知道了</button></div>
@@ -649,7 +657,7 @@ var selected=null,copiedFmt=null;
 var multiMode=false,revealMode=false;
 var sel={cells:{},rows:{},cols:{}}; /* 键含周: "wk|d-s" / "wk|s" / "wk|d" */
 var drag=null;
-var manualPanelPos=false,draggingPanel=false,pdx=0,pdy=0,plx=0,ply=0;
+var manualPanelPos=false,draggingPanel=false,pdx=0,pdy=0,plx=0,ply=0,fmtPinned=false;
 var layout=null,searchRes=[],searchIdx=0;
 
 /* ---------- 数据访问：周 + 重复规则叠加 ---------- */
@@ -742,6 +750,39 @@ function setRule(wk,d,s,until){
 function fromOK(wk){return wk;}
 function removeRule(wk,d,s){
  state.rules=state.rules.filter(function(r){return !(r.d===d&&r.s===s&&r.from===wk);});
+}
+/* 名称修改向后续生效周传播：
+   时间格仍按重复规则每周出现，但改过的科目名称从修改周起一直沿用，
+   不再在下一周被旧规则的旧名称覆盖回来；修改周之前的周不受影响。
+   已有的后续周若已单独改成别的名称，则保留它的独立名称。 */
+function propagateNameForward(wk,d,s,oldText,newText,partIdx){
+ if(oldText===newText)return;
+ var r=ruleFor(d,s,wk);
+ if(!r)return;
+ var base=JSON.parse(JSON.stringify(r.data));
+ function setName(obj){
+   if(partIdx!=null&&obj.parts&&obj.parts[partIdx])obj.parts[partIdx].text=newText;
+   else obj.text=newText;
+ }
+ setName(base);
+ if(weekCmp(r.from,wk)<0){
+   /* 从修改周切开规则：旧规则到前一周为止，新规则从修改周起用新名称 */
+   var prev=keyOf(addDays(parseKey(wk),-7)),oldUntil=r.until;
+   r.until=prev;
+   r={d:d,s:s,from:wk,until:oldUntil,data:base};
+   state.rules.push(r);
+ }else{
+   r.data=base;
+ }
+ /* 同步已经存在的后续周：只改名称仍是旧名的本地格/例外 */
+ Object.keys(state.weeks).forEach(function(w){
+   if(weekCmp(w,wk)<=0||!ruleAt(r,w)||ruleFor(d,s,w)!==r)return;
+   [state.weeks[w].cells&&state.weeks[w].cells[ck(d,s)],state.overrides[ovKey(w,d,s)]].forEach(function(c){
+     if(!c||typeof c!=="object")return;
+     var cur=(partIdx!=null&&c.parts&&c.parts[partIdx])?c.parts[partIdx].text:c.text;
+     if(cur===oldText)setName(c);
+   });
+ });
 }
 /* 当前格正在生效的规则 */
 function activeRule(d,s){return ruleFor(d,s,state.activeWeek);}
@@ -1206,7 +1247,7 @@ function updateNow(){
 
 /* 面板定位 / 拖动 */
 function positionPanel(){
- if(!selected||manualPanelPos)return;
+ if(window.innerWidth<=640||!selected||manualPanelPos)return;
  var f=document.getElementById("format");
  var el=document.querySelector('.cell[data-day="'+selected.d+'"][data-slot="'+selected.s+'"]');
  if(!el||!f.classList.contains("open"))return;
@@ -1237,7 +1278,7 @@ function selectCell(day,slot,el){
  document.querySelectorAll(".cell.selected").forEach(function(e){e.classList.remove("selected");});
  if(el)el.classList.add("selected");
  var c=cellAt(state.activeWeek,day,slot)||null;if(c&&typeof c!=="object")c=null;
- var f=document.getElementById("format");f.classList.add("open");
+ var f=document.getElementById("format");
  document.getElementById("fmtPos").textContent=DAYS[day]+" "+slotTime(slot);
  document.getElementById("fmtFont").value=c&&c.font?c.font:"";
  document.getElementById("fmtSize").value=c&&c.size?c.size:"";
@@ -1265,8 +1306,31 @@ function selectCell(day,slot,el){
    document.getElementById("repUntilRow").style.display="none";
    note.classList.remove("show");
  }
- positionPanel();
+ syncFormatPanel();
 }
+function syncFormatPanel(){
+ var f=document.getElementById("format");
+ if(window.innerWidth<=640){
+   /* 手机改名字时绝不自动弹格式面板；需要格式时点右下角「⚙ 格式」 */
+   if(!fmtPinned)f.classList.remove("open");
+   else f.classList.add("open");
+   document.body.classList.toggle("fmt-float-on",!!selected);
+   if(f.classList.contains("open")){f.style.left="";f.style.top="";}
+ }else{
+   fmtPinned=false;
+   document.body.classList.remove("fmt-float-on");
+   f.classList.add("open");
+   positionPanel();
+ }
+}
+document.getElementById("btnFmt").onclick=function(){
+ if(!selected)return;
+ var f=document.getElementById("format");
+ if(f.classList.contains("open")){fmtPinned=false;f.classList.remove("open");return;}
+ if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+ fmtPinned=true;
+ selectCell(selected.d,selected.s,document.querySelector('.cell[data-day="'+selected.d+'"][data-slot="'+selected.s+'"]'));
+};
 function applyToSelected(fn){if(!selected)return;var c=ensureCell(selected.d,selected.s);fn(c);save();render();if(selected)selectCellKeep();}
 function selectCellKeep(){var el=document.querySelector('.cell[data-day="'+selected.d+'"][data-slot="'+selected.s+'"]');selectCell(selected.d,selected.s,el);}
 
@@ -1302,17 +1366,32 @@ function restoreRow(s,wk){var w=week(wk||state.activeWeek);delete w.hiddenRows[s
 function restoreCol(d,wk){var w=week(wk||state.activeWeek);delete w.hiddenCols[d];save();render();}
 
 var colsEl=document.getElementById("cols");
-colsEl.addEventListener("focusin",function(e){if(multiMode)return;var el=e.target.closest(".cell");if(el)selectCell(+el.dataset.day,+el.dataset.slot,el);});
+var editNameSnap=null;
+colsEl.addEventListener("focusin",function(e){
+ if(multiMode)return;
+ var el=e.target.closest(".cell");if(!el)return;
+ selectCell(+el.dataset.day,+el.dataset.slot,el);
+ var part=e.target.closest(".cpart"),c0=cellAt(state.activeWeek,+el.dataset.day,+el.dataset.slot);
+ var pi=part?+part.dataset.part:null;
+ var t0=pi!=null?(c0&&c0.parts&&c0.parts[pi]?c0.parts[pi].text:""):(c0?c0.text:"");
+ editNameSnap={key:el.dataset.key,partIdx:pi,old:t0};
+});
 colsEl.addEventListener("input",function(e){
  var el=e.target.closest(".cell");if(!el||multiMode)return;
- var c=writable(state.activeWeek,+el.dataset.day,+el.dataset.slot);
+ var d=+el.dataset.day,sl=+el.dataset.slot;
+ var c=writable(state.activeWeek,d,sl);
  var part=e.target.closest(".cpart");
- if(part&&c.parts&&c.parts[+part.dataset.part]){
-   c.parts[+part.dataset.part].text=part.innerText;
+ var pi=part?+part.dataset.part:null;
+ var newText=part?part.innerText:el.innerText;
+ var oldText=(editNameSnap&&editNameSnap.key===el.dataset.key&&editNameSnap.partIdx===pi)?editNameSnap.old:(pi!=null&&c.parts&&c.parts[pi]?c.parts[pi].text:c.text);
+ propagateNameForward(state.activeWeek,d,sl,oldText,newText,pi);
+ if(editNameSnap&&editNameSnap.key===el.dataset.key)editNameSnap.old=newText;
+ if(part&&c.parts&&c.parts[pi]){
+   c.parts[pi].text=newText;
    el.style.backgroundColor=c.bg||(cellText(c)?state.settings.fillBg:"");
    applySearch();save();updateSummary();return;
  }
- c.text=el.innerText;
+ c.text=newText;
  el.classList.toggle("empty",!c.text);
  el.style.backgroundColor=c.bg||(c.text?state.settings.fillBg:"");
  el.style.border=c.text?"2px solid "+(c.frame||state.settings.frameColor):"1px solid transparent";
@@ -1343,7 +1422,7 @@ function batchEach(fn){allSelItems().forEach(function(it){fn(it.wk,it.d,it.s);})
 document.getElementById("btnMulti").onclick=function(){
  multiMode=!multiMode;this.classList.toggle("on",multiMode);
  document.getElementById("batchbar").classList.toggle("open",multiMode);
- if(multiMode){document.getElementById("format").classList.remove("open");selected=null;}
+ if(multiMode){fmtPinned=false;document.getElementById("format").classList.remove("open");document.body.classList.remove("fmt-float-on");selected=null;}
  clearSel();render();
 };
 document.getElementById("btHide").onclick=function(){
@@ -1564,7 +1643,7 @@ if(menuRow)menuRow.addEventListener("scroll",function(){document.getElementById(
 window.addEventListener("resize",function(){document.getElementById("searchResults").classList.remove("open");});
 
 /* 格式面板控件 */
-document.getElementById("fmtClose").onclick=function(){document.getElementById("format").classList.remove("open");selected=null;document.querySelectorAll(".cell.selected").forEach(function(e){e.classList.remove("selected");});};
+document.getElementById("fmtClose").onclick=function(){fmtPinned=false;document.getElementById("format").classList.remove("open");selected=null;document.querySelectorAll(".cell.selected").forEach(function(e){e.classList.remove("selected");});};
 document.getElementById("fmtFollow").onclick=function(){manualPanelPos=false;positionPanel();};
 document.getElementById("fmtFont").onchange=function(e){applyToSelected(function(c){c.font=e.target.value;});};
 document.getElementById("fmtSize").onchange=function(e){applyToSelected(function(c){c.size=e.target.value?+e.target.value:0;});};
@@ -1632,7 +1711,13 @@ document.getElementById("spanCustom").addEventListener("change",function(){
 document.getElementById("fmtBold").onclick=function(){applyToSelected(function(c){c.bold=!c.bold;});};
 document.getElementById("fmtItalic").onclick=function(){applyToSelected(function(c){c.italic=!c.italic;});};
 document.getElementById("fmtHide").onclick=function(){applyToSelected(function(c){c.hidden=!c.hidden;});};
-document.getElementById("fmtDelete").onclick=function(){applyToSelected(function(c){c.text="";c.hidden=false;});};
+document.getElementById("fmtDelete").onclick=function(){
+ if(!selected)return;
+ var c0=cellAt(state.activeWeek,selected.d,selected.s),oldT=c0?c0.text:"";
+ applyToSelected(function(c){c.text="";c.hidden=false;});
+ propagateNameForward(state.activeWeek,selected.d,selected.s,oldT,"");
+ save();
+};
 function applyLive(prop,val){
  if(!selected)return;var c=ensureCell(selected.d,selected.s);c[prop]=val;save();
  var el=document.querySelector('.cell[data-day="'+selected.d+'"][data-slot="'+selected.s+'"]');if(!el)return;
@@ -2170,29 +2255,55 @@ function rescalePrecision(oldSlot,newSlot,oldStart,newStart){
    });
  });
  state.overrides=no;
- /* 3) 重复规则：按「天 + 新起始格」分组，只有真正撞到同一格时才合并叠加，
-       其余规则各自保留原来的起止周 */
+ /* 3) 重复规则：按「天 + 新起始格 + 生效周范围」分组。
+       不同周范围但时间真正重叠的规则（例如改名后从某周切开的旧/新规则）
+       各自保留，避免切精度时被合并成同一叠加块而把旧名带回来；
+       同一格内时间首尾相接、互不重叠的规则仍合并为一条。 */
  var ruleGroups={};
+ function unionRange(g,r){
+   if(weekCmp(r.from,g.from)<0)g.from=r.from;
+   if(r.until===null||r.until===undefined)g.forever=true;
+   else if(!g.forever&&(!g.until||weekCmp(r.until,g.until)>0))g.until=r.until;
+ }
  state.rules.forEach(function(r){
    if(!hasPlan(r.data))return;
    itemOf(r.data,r.s).forEach(function(it){
      var rs=(it.startMin-newBase)/newSlot;
      if(rs>=newTotal-1e-6)return;
      var base=Math.min(newTotal-1,Math.max(0,Math.floor(rs+1e-6)));
-     var key=r.d+"|"+base,g=ruleGroups[key];
+     var rangeKey=(r.from||"")+"~"+(r.until==null?"":r.until);
+     var key=r.d+"|"+base+"|"+rangeKey,g=ruleGroups[key];
      if(!g){
-       g=ruleGroups[key]={d:r.d,items:[],from:r.from,until:r.until,forever:(r.until===null||r.until===undefined)};
-     }else{
-       if(weekCmp(r.from,g.from)<0)g.from=r.from;
-       if(r.until===null||r.until===undefined)g.forever=true;
-       else if(!g.forever&&(!g.until||weekCmp(r.until,g.until)>0))g.until=r.until;
+       g=ruleGroups[key]={d:r.d,base:base,items:[],from:r.from,until:r.until,forever:(r.until===null||r.until===undefined)};
      }
      g.items.push(it);
    });
  });
- var newRules=[];
+ /* 同一天同一新格内，时间区间完全不重叠的分组再合并（减少重复规则数量） */
+ var bySlot={};
  Object.keys(ruleGroups).forEach(function(key){
-   var g=ruleGroups[key];
+   var g=ruleGroups[key],k=g.d+"|"+g.base;
+   (bySlot[k]=bySlot[k]||[]).push(g);
+ });
+ var mergedGroups=[];
+ Object.keys(bySlot).forEach(function(k){
+   var arr=bySlot[k];
+   arr.sort(function(a,b){return a.items[0].startMin-b.items[0].startMin;});
+   var acc=null,accEnd=-Infinity;
+   arr.forEach(function(g){
+     var gStart=Math.min.apply(null,g.items.map(function(it){return it.startMin;}));
+     var gEnd=Math.max.apply(null,g.items.map(function(it){return it.endMin;}));
+     if(acc&&gStart>=accEnd-1e-6){
+       acc.items=acc.items.concat(g.items);unionRange(acc,{from:g.from,until:g.forever?null:g.until});
+       accEnd=Math.max(accEnd,gEnd);
+     }else{
+       acc={d:g.d,base:g.base,items:g.items.slice(),from:g.from,until:g.until,forever:g.forever};
+       mergedGroups.push(acc);accEnd=gEnd;
+     }
+   });
+ });
+ var newRules=[];
+ mergedGroups.forEach(function(g){
    var packed=packItems(g.items,newSlot,newStart,newTotal);
    Object.keys(packed).forEach(function(sl){
      newRules.push({d:g.d,s:+sl,from:g.from,until:g.forever?null:g.until,data:packed[sl]});
@@ -2307,7 +2418,7 @@ function refreshTodayNews(){
 }
 setInterval(refreshTodayNews,10*60*1000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden){updateNow();refreshTodayNews();}});
-window.addEventListener("resize",function(){if(selected&&!multiMode)positionPanel();syncTopbar();});
+window.addEventListener("resize",function(){if(selected&&!multiMode)syncFormatPanel();syncTopbar();});
 /* 注册离线缓存：updateViaCache:"none" 每次都向服务器校验 sw.js；
    新版本接管后自动刷新一次页面（先落盘保存数据），不用清缓存、不丢数据 */
 if("serviceWorker" in navigator&&location.protocol!=="file:"){
